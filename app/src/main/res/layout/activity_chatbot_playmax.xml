@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout android:background="@drawable/bg_pm_autotest_root" android:paddingLeft="28.0dip" android:paddingTop="18.0dip" android:paddingRight="28.0dip" android:paddingBottom="18.0dip" android:layout_width="fill_parent" android:layout_height="fill_parent"
+  xmlns:android="http://schemas.android.com/apk/res/android">
+    <LinearLayout android:layout_gravity="center" android:orientation="vertical" android:background="@drawable/bg_pm_autotest_card" android:paddingLeft="30.0dip" android:paddingTop="22.0dip" android:paddingRight="30.0dip" android:paddingBottom="22.0dip" android:layout_width="560.0dip" android:layout_height="wrap_content" android:elevation="10.0dip">
+        <LinearLayout android:gravity="center" android:orientation="horizontal" android:layout_width="fill_parent" android:layout_height="wrap_content">
+            <ImageView android:layout_width="45.0dip" android:layout_height="45.0dip" android:src="@mipmap/logo" android:scaleType="centerInside" android:contentDescription="Play Max" />
+            <TextView android:textSize="25.0sp" android:textStyle="bold" android:textColor="#ffffffff" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginLeft="13.0dip" android:text="Play" />
+            <TextView android:textSize="25.0sp" android:textStyle="bold" android:textColor="#ffffc400" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginLeft="6.0dip" android:text="Max" />
+        </LinearLayout>
+        <TextView android:textSize="23.0sp" android:textStyle="bold" android:textColor="#ffffffff" android:gravity="center" android:layout_width="fill_parent" android:layout_height="wrap_content" android:layout_marginTop="15.0dip" android:text="Executando teste automático" />
+        <TextView android:textSize="15.0sp" android:textColor="#ffb8b8b8" android:gravity="center" android:layout_width="fill_parent" android:layout_height="wrap_content" android:layout_marginTop="5.0dip" android:text="Aguarde enquanto configuramos seu acesso..." />
+        <LinearLayout android:gravity="center_vertical" android:orientation="horizontal" android:layout_width="fill_parent" android:layout_height="wrap_content" android:layout_marginTop="22.0dip">
+            <ProgressBar android:id="@id/pm_progress_bar" android:layout_width="0.0dip" android:layout_height="12.0dip" android:max="100" android:progress="5" android:indeterminate="false" android:progressDrawable="@drawable/bg_pm_autotest_progress_horizontal" android:layout_weight="1.0" style="?android:progressBarStyleHorizontal" />
+            <TextView android:textSize="17.0sp" android:textStyle="bold" android:textColor="#ffffc400" android:gravity="center|right" android:id="@id/pm_progress_percent" android:layout_width="58.0dip" android:layout_height="wrap_content" android:layout_marginLeft="13.0dip" android:text="5%" />
+        </LinearLayout>
+        <ProgressBar android:layout_gravity="center" android:layout_width="70.0dip" android:layout_height="70.0dip" android:layout_marginTop="20.0dip" android:layout_marginBottom="6.0dip" android:indeterminate="true" android:indeterminateTint="#ffffc400" />
+        <LinearLayout android:gravity="center" android:layout_gravity="center" android:orientation="horizontal" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="18.0dip">
+            <ImageView android:layout_width="24.0dip" android:layout_height="24.0dip" android:src="@drawable/ic_pm_shield" android:contentDescription="Aviso" />
+            <TextView android:textSize="14.0sp" android:textColor="#ffb8b8b8" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginLeft="11.0dip" android:text="Não feche o aplicativo" />
+        </LinearLayout>
+        <TextView android:textSize="9.0sp" android:textColor="#55ffffff" android:gravity="center" android:layout_width="fill_parent" android:layout_height="wrap_content" android:layout_marginTop="12.0dip" android:text="GPCPRO ENGINE V1.2" android:letterSpacing="0.22" />
+    </LinearLayout>
+</FrameLayout>

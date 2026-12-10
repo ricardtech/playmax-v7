@@ -1,0 +1,546 @@
+package com.studio.gpcpro.iptv.utils;
+
+import android.content.Context;
+import android.content.Intent;
+import android.content.SharedPreferences;
+import android.util.Log;
+import androidx.media3.common.PlaybackException;
+import com.bumptech.glide.load.Key;
+import com.google.common.net.HttpHeaders;
+import com.studio.gpcpro.iptv.data.SessionManager;
+import com.studio.gpcpro.iptv.ui.vod.EpisodeActivity;
+import java.io.BufferedReader;
+import java.io.InputStreamReader;
+import java.io.OutputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.net.URLEncoder;
+import java.util.ArrayList;
+import java.util.HashSet;
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+/* JADX INFO: loaded from: classes3.dex */
+public final class CloudSyncManager {
+    private static long lastSyncTime;
+
+    /* JADX INFO: renamed from: com.studio.gpcpro.iptv.utils.CloudSyncManager$1, reason: invalid class name */
+    static final class AnonymousClass1 implements Runnable {
+        final Context captured_context;
+        final String captured_username;
+
+        AnonymousClass1(Context context, String str) {
+            this.captured_context = context;
+            this.captured_username = str;
+        }
+
+        @Override // java.lang.Runnable
+        public void run() {
+            try {
+                HttpURLConnection httpURLConnection = (HttpURLConnection) new URL("https://painel.ricardtv.top/api/v2/favorites?profile_id=" + URLEncoder.encode(this.captured_username, Key.STRING_CHARSET_NAME)).openConnection();
+                httpURLConnection.setRequestMethod("GET");
+                httpURLConnection.setConnectTimeout(3500);
+                httpURLConnection.setReadTimeout(3500);
+                httpURLConnection.setRequestProperty(HttpHeaders.ACCEPT, "application/json");
+                if (httpURLConnection.getResponseCode() == 200) {
+                    BufferedReader bufferedReader = new BufferedReader(new InputStreamReader(httpURLConnection.getInputStream(), Key.STRING_CHARSET_NAME));
+                    StringBuilder sb = new StringBuilder();
+                    while (true) {
+                        String line = bufferedReader.readLine();
+                        if (line == null) {
+                            break;
+                        } else {
+                            sb.append(line);
+                        }
+                    }
+                    bufferedReader.close();
+                    JSONObject jSONObjectOptJSONObject = new JSONObject(sb.toString()).optJSONObject("data");
+                    if (jSONObjectOptJSONObject != null) {
+                        JSONArray jSONArrayOptJSONArray = jSONObjectOptJSONObject.optJSONArray("movie");
+                        if (jSONArrayOptJSONArray != null) {
+                            HashSet hashSet = new HashSet();
+                            for (int i = 0; i < jSONArrayOptJSONArray.length(); i++) {
+                                hashSet.add(String.valueOf(jSONArrayOptJSONArray.opt(i)));
+                            }
+                            this.captured_context.getSharedPreferences("vod_favorites", 0).edit().putStringSet("favorite_ids", hashSet).commit();
+                        }
+                        JSONArray jSONArrayOptJSONArray2 = jSONObjectOptJSONObject.optJSONArray("series");
+                        if (jSONArrayOptJSONArray2 != null) {
+                            HashSet hashSet2 = new HashSet();
+                            for (int i2 = 0; i2 < jSONArrayOptJSONArray2.length(); i2++) {
+                                hashSet2.add(String.valueOf(jSONArrayOptJSONArray2.opt(i2)));
+                            }
+                            this.captured_context.getSharedPreferences("vod_favorites", 0).edit().putStringSet("favorite_series_ids", hashSet2).commit();
+                        }
+                        JSONArray jSONArrayOptJSONArray3 = jSONObjectOptJSONObject.optJSONArray("live");
+                        if (jSONArrayOptJSONArray3 != null) {
+                            HashSet hashSet3 = new HashSet();
+                            for (int i3 = 0; i3 < jSONArrayOptJSONArray3.length(); i3++) {
+                                hashSet3.add(String.valueOf(jSONArrayOptJSONArray3.opt(i3)));
+                            }
+                            this.captured_context.getSharedPreferences("live_channel_state", 0).edit().putStringSet("favorite_live_ids", hashSet3).commit();
+                        }
+                        Log.i("PlayMaxCloudSync", "Favoritos (filmes, series, canais) sincronizados com sucesso da API v2!");
+                        this.captured_context.sendBroadcast(new Intent("com.studio.gpcpro.FAVORITES_UPDATED"));
+                    }
+                }
+            } catch (Exception unused) {
+            }
+        }
+    }
+
+    /* JADX INFO: renamed from: com.studio.gpcpro.iptv.utils.CloudSyncManager$2, reason: invalid class name */
+    static final class AnonymousClass2 implements Runnable {
+        final Context captured_context;
+        final String captured_username;
+
+        AnonymousClass2(Context context, String str) {
+            this.captured_context = context;
+            this.captured_username = str;
+        }
+
+        private static void mergeWatchedLiveIds(Context context, ArrayList arrayList) {
+            if (context != null) {
+                SharedPreferences sharedPreferences = context.getSharedPreferences("live_channel_state", 0);
+                StringBuilder sb = new StringBuilder();
+                for (int i = 0; i < arrayList.size(); i++) {
+                    if (i > 0) {
+                        sb.append(",");
+                    }
+                    sb.append((String) arrayList.get(i));
+                }
+                sharedPreferences.edit().putString("watched_live_ids", sb.toString()).commit();
+            }
+        }
+
+        private static void saveDur(SharedPreferences.Editor editor, String str, JSONObject jSONObject) {
+            long jOptLong = jSONObject.optLong("duration", 0L);
+            if (jOptLong > 0) {
+                editor.putLong(str + "_duration", jOptLong);
+            }
+        }
+
+        @Override // java.lang.Runnable
+        public void run() {
+            try {
+                HttpURLConnection httpURLConnection = (HttpURLConnection) new URL("https://painel.ricardtv.top/api/v2/progress?profile_id=" + URLEncoder.encode(this.captured_username, Key.STRING_CHARSET_NAME)).openConnection();
+                httpURLConnection.setRequestMethod("GET");
+                httpURLConnection.setConnectTimeout(3500);
+                httpURLConnection.setReadTimeout(3500);
+                httpURLConnection.setRequestProperty(HttpHeaders.ACCEPT, "application/json");
+                if (httpURLConnection.getResponseCode() == 200) {
+                    BufferedReader bufferedReader = new BufferedReader(new InputStreamReader(httpURLConnection.getInputStream(), Key.STRING_CHARSET_NAME));
+                    StringBuilder sb = new StringBuilder();
+                    while (true) {
+                        String line = bufferedReader.readLine();
+                        if (line == null) {
+                            break;
+                        } else {
+                            sb.append(line);
+                        }
+                    }
+                    bufferedReader.close();
+                    JSONArray jSONArrayOptJSONArray = new JSONObject(sb.toString()).optJSONArray("data");
+                    if (jSONArrayOptJSONArray != null) {
+                        SharedPreferences.Editor editorEdit = this.captured_context.getSharedPreferences("vod_progress", 0).edit();
+                        editorEdit.clear();
+                        ArrayList arrayList = new ArrayList();
+                        for (int i = 0; i < jSONArrayOptJSONArray.length(); i++) {
+                            JSONObject jSONObjectOptJSONObject = jSONArrayOptJSONArray.optJSONObject(i);
+                            if (jSONObjectOptJSONObject != null) {
+                                int iOptInt = jSONObjectOptJSONObject.optInt("stream_id");
+                                int iOptInt2 = jSONObjectOptJSONObject.optInt(EpisodeActivity.EXTRA_SERIES_ID);
+                                if (iOptInt == 0) {
+                                    iOptInt = iOptInt2;
+                                }
+                                if (iOptInt > 0) {
+                                    String strOptString = jSONObjectOptJSONObject.optString("stream_type");
+                                    if ("live".equalsIgnoreCase(strOptString)) {
+                                        String strValueOf = String.valueOf(iOptInt);
+                                        if (!arrayList.contains(strValueOf)) {
+                                            arrayList.add(strValueOf);
+                                        }
+                                    } else {
+                                        long jOptLong = jSONObjectOptJSONObject.optLong("current_time", 1000L);
+                                        boolean z = iOptInt2 > 0;
+                                        if (!z && strOptString != null && strOptString.toLowerCase().contains("seri")) {
+                                            z = true;
+                                        }
+                                        if (!z && jSONObjectOptJSONObject.optInt("season_num", 0) > 0) {
+                                            z = true;
+                                        }
+                                        if (z) {
+                                            if (iOptInt2 > 0) {
+                                                iOptInt = iOptInt2;
+                                            }
+                                            int iOptInt3 = jSONObjectOptJSONObject.optInt("season_num", 1);
+                                            int iOptInt4 = jSONObjectOptJSONObject.optInt("episode_num", 1);
+                                            String str = iOptInt + "_s" + iOptInt3 + "_e" + iOptInt4;
+                                            editorEdit.putLong(str, jOptLong);
+                                            saveDur(editorEdit, str, jSONObjectOptJSONObject);
+                                            editorEdit.putLong(iOptInt + "_s1_e1", jOptLong);
+                                            editorEdit.putString("series_" + iOptInt + "_last_key", str);
+                                            editorEdit.putInt("series_" + iOptInt + "_last_season", iOptInt3);
+                                            editorEdit.putInt("series_" + iOptInt + "_last_episode", iOptInt4);
+                                        } else {
+                                            String strValueOf2 = String.valueOf(iOptInt);
+                                            editorEdit.putLong(strValueOf2, jOptLong);
+                                            saveDur(editorEdit, strValueOf2, jSONObjectOptJSONObject);
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        editorEdit.commit();
+                        mergeWatchedLiveIds(this.captured_context, arrayList);
+                        Log.i("PlayMaxCloudSync", "Historico / Progresso sincronizado com sucesso da API v2!");
+                        this.captured_context.sendBroadcast(new Intent("com.studio.gpcpro.PROGRESS_UPDATED"));
+                    }
+                }
+            } catch (Exception unused) {
+            }
+        }
+    }
+
+    /* JADX INFO: renamed from: com.studio.gpcpro.iptv.utils.CloudSyncManager$6, reason: invalid class name */
+    static final class AnonymousClass6 implements Runnable {
+        final Context captured_context;
+        final String captured_username;
+
+        AnonymousClass6(Context context, String str) {
+            this.captured_context = context;
+            this.captured_username = str;
+        }
+
+        @Override // java.lang.Runnable
+        public void run() {
+            try {
+                HttpURLConnection httpURLConnection = (HttpURLConnection) new URL("https://painel.ricardtv.top/api/v2/preferences?profile_id=" + URLEncoder.encode(this.captured_username, Key.STRING_CHARSET_NAME)).openConnection();
+                httpURLConnection.setRequestMethod("GET");
+                httpURLConnection.setConnectTimeout(3500);
+                httpURLConnection.setReadTimeout(3500);
+                httpURLConnection.setRequestProperty(HttpHeaders.ACCEPT, "application/json");
+                if (httpURLConnection.getResponseCode() == 200) {
+                    BufferedReader bufferedReader = new BufferedReader(new InputStreamReader(httpURLConnection.getInputStream(), Key.STRING_CHARSET_NAME));
+                    StringBuilder sb = new StringBuilder();
+                    while (true) {
+                        String line = bufferedReader.readLine();
+                        if (line == null) {
+                            break;
+                        } else {
+                            sb.append(line);
+                        }
+                    }
+                    bufferedReader.close();
+                    JSONObject jSONObjectOptJSONObject = new JSONObject(sb.toString()).optJSONObject("data");
+                    if (jSONObjectOptJSONObject != null) {
+                        if (jSONObjectOptJSONObject.has("group_channels") && !jSONObjectOptJSONObject.isNull("group_channels")) {
+                            ChannelGroupPrefs.setGroupingEnabled(this.captured_context, jSONObjectOptJSONObject.optBoolean("group_channels", true));
+                        }
+                        if (jSONObjectOptJSONObject.has("preferred_quality") && !jSONObjectOptJSONObject.isNull("preferred_quality")) {
+                            ChannelGroupPrefs.setPreferredQuality(this.captured_context, jSONObjectOptJSONObject.optString("preferred_quality", "HD"));
+                        }
+                        if (!jSONObjectOptJSONObject.has("auto_fallback") || jSONObjectOptJSONObject.isNull("auto_fallback")) {
+                            return;
+                        }
+                        ChannelGroupPrefs.setAutoFallbackEnabled(this.captured_context, jSONObjectOptJSONObject.optBoolean("auto_fallback", true));
+                        Log.i("PlayMaxCloudSync", "Preferencias sincronizadas da nuvem");
+                    }
+                }
+            } catch (Exception unused) {
+            }
+        }
+    }
+
+    public static void saveLiveWatchedCloud(Context context, int i) {
+        if (context == null) {
+            return;
+        }
+        try {
+            String username = new SessionManager(context).getUsername();
+            if (username == null || username.trim().length() <= 0) {
+                return;
+            }
+            new Thread(new Runnable() { // from class: com.studio.gpcpro.iptv.utils.CloudSyncManager.5
+                final int captured_channelId = i;
+                final String captured_username = username;
+
+                @Override // java.lang.Runnable
+                public void run() {
+                    try {
+                        JSONObject jSONObject = new JSONObject();
+                        jSONObject.put("profile_id", captured_username);
+                        jSONObject.put("stream_id", captured_channelId);
+                        jSONObject.put("stream_type", "live");
+                        jSONObject.put("current_time", 1);
+                        jSONObject.put("duration", 0);
+                        jSONObject.put("device", "Play Max");
+                        byte[] bytes = jSONObject.toString().getBytes(Key.STRING_CHARSET_NAME);
+                        HttpURLConnection httpURLConnection = (HttpURLConnection) new URL("https://painel.ricardtv.top/api/v2/progress").openConnection();
+                        httpURLConnection.setRequestMethod("POST");
+                        httpURLConnection.setDoOutput(true);
+                        httpURLConnection.setConnectTimeout(PlaybackException.ERROR_CODE_DRM_UNSPECIFIED);
+                        httpURLConnection.setReadTimeout(PlaybackException.ERROR_CODE_DRM_UNSPECIFIED);
+                        httpURLConnection.setRequestProperty(HttpHeaders.CONTENT_TYPE, "application/json; charset=UTF-8");
+                        OutputStream outputStream = httpURLConnection.getOutputStream();
+                        outputStream.write(bytes);
+                        outputStream.flush();
+                        outputStream.close();
+                        Log.i("PlayMaxCloudSync", "Canal assistido enviado para nuvem (HTTP " + httpURLConnection.getResponseCode() + ")");
+                    } catch (Exception unused) {
+                    }
+                }
+            }).start();
+        } catch (Exception unused) {
+        }
+    }
+
+    public static void savePreferencesCloud(Context context) {
+        if (context == null) {
+            return;
+        }
+        try {
+            String username = new SessionManager(context).getUsername();
+            if (username == null || username.trim().length() <= 0) {
+                return;
+            }
+            new Thread(new Runnable() { // from class: com.studio.gpcpro.iptv.utils.CloudSyncManager.7
+                final Context captured_context = context;
+                final String captured_username = username;
+
+                @Override // java.lang.Runnable
+                public void run() {
+                    try {
+                        JSONObject jSONObject = new JSONObject();
+                        jSONObject.put("profile_id", captured_username);
+                        jSONObject.put("group_channels", ChannelGroupPrefs.isGroupingEnabled(captured_context));
+                        jSONObject.put("preferred_quality", ChannelGroupPrefs.getPreferredQuality(captured_context));
+                        jSONObject.put("auto_fallback", ChannelGroupPrefs.isAutoFallbackEnabled(captured_context));
+                        byte[] bytes = jSONObject.toString().getBytes(Key.STRING_CHARSET_NAME);
+                        HttpURLConnection httpURLConnection = (HttpURLConnection) new URL("https://painel.ricardtv.top/api/v2/preferences").openConnection();
+                        httpURLConnection.setRequestMethod("POST");
+                        httpURLConnection.setDoOutput(true);
+                        httpURLConnection.setConnectTimeout(PlaybackException.ERROR_CODE_DRM_UNSPECIFIED);
+                        httpURLConnection.setReadTimeout(PlaybackException.ERROR_CODE_DRM_UNSPECIFIED);
+                        httpURLConnection.setRequestProperty(HttpHeaders.CONTENT_TYPE, "application/json; charset=UTF-8");
+                        OutputStream outputStream = httpURLConnection.getOutputStream();
+                        outputStream.write(bytes);
+                        outputStream.flush();
+                        outputStream.close();
+                        Log.i("PlayMaxCloudSync", "Preferencias enviadas para nuvem (HTTP " + httpURLConnection.getResponseCode() + ")");
+                    } catch (Exception unused) {
+                    }
+                }
+            }).start();
+        } catch (Exception unused) {
+        }
+    }
+
+    public static void saveProgressCloud(Context context, String str, long j, long j2, String str2, int i, int i2) {
+        if (context == null) {
+            return;
+        }
+        try {
+            String username = new SessionManager(context).getUsername();
+            if (username == null || username.trim().length() <= 0) {
+                return;
+            }
+            new Thread(new Runnable() { // from class: com.studio.gpcpro.iptv.utils.CloudSyncManager.4
+                final long captured_duration = j2;
+                final int captured_episode = i2;
+                final long captured_position = j;
+                final int captured_season = i;
+                final String captured_seriesId = str2;
+                final String captured_streamKey = str;
+                final String captured_username = username;
+
+                @Override // java.lang.Runnable
+                public void run() {
+                    try {
+                        JSONObject jSONObject = new JSONObject();
+                        jSONObject.put("profile_id", captured_username);
+                        String str3 = captured_seriesId;
+                        if (str3 == null || str3.isEmpty()) {
+                            jSONObject.put("stream_type", "movie");
+                            jSONObject.put("stream_id", Integer.parseInt(captured_streamKey));
+                        } else {
+                            jSONObject.put("stream_type", "series");
+                            int i3 = Integer.parseInt(captured_seriesId);
+                            jSONObject.put("stream_id", i3);
+                            jSONObject.put(EpisodeActivity.EXTRA_SERIES_ID, i3);
+                            jSONObject.put("season_num", captured_season);
+                            jSONObject.put("episode_num", captured_episode);
+                        }
+                        jSONObject.put("current_time", captured_position);
+                        jSONObject.put("duration", captured_duration);
+                        jSONObject.put("device", "Play Max");
+                        byte[] bytes = jSONObject.toString().getBytes(Key.STRING_CHARSET_NAME);
+                        HttpURLConnection httpURLConnection = (HttpURLConnection) new URL("https://painel.ricardtv.top/api/v2/progress").openConnection();
+                        httpURLConnection.setRequestMethod("POST");
+                        httpURLConnection.setDoOutput(true);
+                        httpURLConnection.setConnectTimeout(PlaybackException.ERROR_CODE_DRM_UNSPECIFIED);
+                        httpURLConnection.setReadTimeout(PlaybackException.ERROR_CODE_DRM_UNSPECIFIED);
+                        httpURLConnection.setRequestProperty(HttpHeaders.CONTENT_TYPE, "application/json; charset=UTF-8");
+                        OutputStream outputStream = httpURLConnection.getOutputStream();
+                        outputStream.write(bytes);
+                        outputStream.flush();
+                        outputStream.close();
+                        Log.i("PlayMaxCloudSync", "Progresso enviado para a nuvem com sucesso! HTTP " + httpURLConnection.getResponseCode());
+                    } catch (Exception unused) {
+                    }
+                }
+            }).start();
+        } catch (Exception unused) {
+        }
+    }
+
+    public static void syncAll(Context context) {
+        if (context == null) {
+            return;
+        }
+        long jCurrentTimeMillis = System.currentTimeMillis();
+        if (jCurrentTimeMillis - lastSyncTime < 5000) {
+            return;
+        }
+        lastSyncTime = jCurrentTimeMillis;
+        syncFavorites(context);
+        syncProgress(context);
+        syncPreferences(context);
+    }
+
+    public static void syncAllBlocking(Context context) {
+        if (context == null) {
+            return;
+        }
+        syncFavoritesBlocking(context);
+        syncProgressBlocking(context);
+        syncPreferencesBlocking(context);
+    }
+
+    public static void syncFavorites(Context context) {
+        if (context == null) {
+            return;
+        }
+        try {
+            String username = new SessionManager(context).getUsername();
+            if (username == null || username.trim().length() <= 0) {
+                return;
+            }
+            new Thread(new AnonymousClass1(context, username)).start();
+        } catch (Exception unused) {
+        }
+    }
+
+    public static void syncFavoritesBlocking(Context context) {
+        if (context == null) {
+            return;
+        }
+        try {
+            String username = new SessionManager(context).getUsername();
+            if (username == null || username.trim().length() <= 0) {
+                return;
+            }
+            new AnonymousClass1(context, username).run();
+        } catch (Exception unused) {
+        }
+    }
+
+    public static void syncPreferences(Context context) {
+        if (context == null) {
+            return;
+        }
+        try {
+            String username = new SessionManager(context).getUsername();
+            if (username == null || username.trim().length() <= 0) {
+                return;
+            }
+            new Thread(new AnonymousClass6(context, username)).start();
+        } catch (Exception unused) {
+        }
+    }
+
+    public static void syncPreferencesBlocking(Context context) {
+        if (context == null) {
+            return;
+        }
+        try {
+            String username = new SessionManager(context).getUsername();
+            if (username == null || username.trim().length() <= 0) {
+                return;
+            }
+            new AnonymousClass6(context, username).run();
+        } catch (Exception unused) {
+        }
+    }
+
+    public static void syncProgress(Context context) {
+        if (context == null) {
+            return;
+        }
+        try {
+            String username = new SessionManager(context).getUsername();
+            if (username == null || username.trim().length() <= 0) {
+                return;
+            }
+            new Thread(new AnonymousClass2(context, username)).start();
+        } catch (Exception unused) {
+        }
+    }
+
+    public static void syncProgressBlocking(Context context) {
+        if (context == null) {
+            return;
+        }
+        try {
+            String username = new SessionManager(context).getUsername();
+            if (username == null || username.trim().length() <= 0) {
+                return;
+            }
+            new AnonymousClass2(context, username).run();
+        } catch (Exception unused) {
+        }
+    }
+
+    public static void toggleFavoriteCloud(Context context, int i, String str, boolean z) {
+        if (context == null) {
+            return;
+        }
+        try {
+            String username = new SessionManager(context).getUsername();
+            if (username == null || username.trim().length() <= 0) {
+                return;
+            }
+            new Thread(new Runnable() { // from class: com.studio.gpcpro.iptv.utils.CloudSyncManager.3
+                final boolean captured_isFavorite = z;
+                final int captured_streamId = i;
+                final String captured_streamType = str;
+                final String captured_username = username;
+
+                @Override // java.lang.Runnable
+                public void run() {
+                    try {
+                        JSONObject jSONObject = new JSONObject();
+                        jSONObject.put("profile_id", captured_username);
+                        jSONObject.put("stream_id", captured_streamId);
+                        jSONObject.put("stream_type", captured_streamType);
+                        jSONObject.put("is_favorite", captured_isFavorite);
+                        byte[] bytes = jSONObject.toString().getBytes(Key.STRING_CHARSET_NAME);
+                        HttpURLConnection httpURLConnection = (HttpURLConnection) new URL("https://painel.ricardtv.top/api/v2/favorites").openConnection();
+                        httpURLConnection.setRequestMethod("POST");
+                        httpURLConnection.setDoOutput(true);
+                        httpURLConnection.setConnectTimeout(PlaybackException.ERROR_CODE_DRM_UNSPECIFIED);
+                        httpURLConnection.setReadTimeout(PlaybackException.ERROR_CODE_DRM_UNSPECIFIED);
+                        httpURLConnection.setRequestProperty(HttpHeaders.CONTENT_TYPE, "application/json; charset=UTF-8");
+                        OutputStream outputStream = httpURLConnection.getOutputStream();
+                        outputStream.write(bytes);
+                        outputStream.flush();
+                        outputStream.close();
+                        Log.i("PlayMaxCloudSync", "Favorito atualizado na nuvem (HTTP " + httpURLConnection.getResponseCode() + ")");
+                    } catch (Exception unused) {
+                    }
+                }
+            }).start();
+        } catch (Exception unused) {
+        }
+    }
+}

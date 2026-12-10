@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout android:layout_width="fill_parent" android:layout_height="fill_parent"
+  xmlns:android="http://schemas.android.com/apk/res/android">
+    <ImageView android:id="@id/ivBackground" android:background="#ff000000" android:layout_width="fill_parent" android:layout_height="fill_parent" android:scaleType="centerCrop" />
+    <LinearLayout android:orientation="horizontal" android:layout_width="fill_parent" android:layout_height="fill_parent">
+        <LinearLayout android:orientation="vertical" android:background="#00ffffff" android:layout_width="200.0dip" android:layout_height="fill_parent">
+            <LinearLayout android:gravity="center_vertical" android:orientation="horizontal" android:id="@id/btnBack" android:background="?selectableItemBackground" android:paddingLeft="12.0dip" android:paddingRight="12.0dip" android:focusable="true" android:clickable="true" android:layout_width="fill_parent" android:layout_height="48.0dip" android:paddingHorizontal="12.0dip">
+                <ImageView android:layout_width="20.0dip" android:layout_height="20.0dip" android:src="@drawable/ic_arrow_left" android:contentDescription="@null" />
+                <TextView android:textSize="14.0sp" android:textStyle="bold" android:textColor="#ffffffff" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/common_back" android:fontFamily="sans-serif-medium" android:layout_marginStart="8.0dip" />
+            </LinearLayout>
+            <View android:background="#1affffff" android:layout_width="fill_parent" android:layout_height="1.0dip" />
+            <LinearLayout android:gravity="center_vertical" android:orientation="horizontal" android:paddingLeft="8.0dip" android:paddingTop="8.0dip" android:paddingRight="8.0dip" android:paddingBottom="8.0dip" android:layout_width="fill_parent" android:layout_height="wrap_content" android:paddingHorizontal="8.0dip" android:paddingVertical="8.0dip">
+                <EditText android:textSize="12.0sp" android:textColor="#ffffffff" android:textColorHint="#4dffffff" android:id="@id/etSearch" android:background="@drawable/bg_input_field" android:paddingLeft="10.0dip" android:paddingRight="10.0dip" android:layout_width="0.0dip" android:layout_height="36.0dip" android:hint="@string/vod_search_hint" android:maxLines="1" android:drawablePadding="6.0dip" android:layout_weight="1.0" android:inputType="text" android:imeOptions="actionSearch" android:drawableStart="@drawable/ic_search" android:fontFamily="sans-serif" android:drawableTint="#4dffffff" android:paddingHorizontal="10.0dip" />
+            </LinearLayout>
+            <View android:background="#1affffff" android:layout_width="fill_parent" android:layout_height="1.0dip" />
+            <TextView android:textSize="11.0sp" android:textStyle="bold" android:textColor="#ffe5a00d" android:gravity="center_vertical" android:id="@id/tvCategoriesHeader" android:paddingLeft="12.0dip" android:paddingRight="12.0dip" android:layout_width="fill_parent" android:layout_height="36.0dip" android:text="@string/vod_categories" android:fontFamily="sans-serif-medium" android:letterSpacing="0.1" android:paddingHorizontal="12.0dip" />
+            <androidx.recyclerview.widget.RecyclerView android:id="@id/rvCategories" android:clipToPadding="false" android:layout_width="fill_parent" android:layout_height="0.0dip" android:layout_weight="1.0" />
+        </LinearLayout>
+        <View android:background="#1affffff" android:layout_width="1.0dip" android:layout_height="fill_parent" />
+        <LinearLayout android:orientation="vertical" android:background="#00ffffff" android:layout_width="0.0dip" android:layout_height="fill_parent" android:layout_weight="1.0">
+            <LinearLayout android:gravity="center_vertical" android:orientation="horizontal" android:paddingLeft="16.0dip" android:paddingRight="16.0dip" android:layout_width="fill_parent" android:layout_height="48.0dip" android:paddingHorizontal="16.0dip">
+                <TextView android:textSize="20.0sp" android:textStyle="bold" android:textColor="#ffffffff" android:id="@id/tvTitle" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/nav_movies" android:fontFamily="sans-serif-black" />
+                <TextView android:textSize="11.0sp" android:textColor="#ffffffff" android:gravity="center" android:id="@id/tvCount" android:background="@drawable/bg_badge_count" android:paddingLeft="10.0dip" android:paddingRight="10.0dip" android:layout_width="wrap_content" android:layout_height="24.0dip" android:text="@string/vod_item_count_zero" android:fontFamily="sans-serif-medium" android:layout_marginStart="12.0dip" android:paddingHorizontal="10.0dip" />
+            </LinearLayout>
+            <View android:background="#1affffff" android:layout_width="fill_parent" android:layout_height="1.0dip" />
+            <ProgressBar android:layout_gravity="center" android:id="@id/progressLoading" android:visibility="gone" android:layout_width="32.0dip" android:layout_height="32.0dip" android:layout_marginTop="100.0dip" android:indeterminateTint="#ffe5a00d" />
+            <androidx.recyclerview.widget.RecyclerView android:id="@id/rvContent" android:padding="8.0dip" android:clipToPadding="false" android:layout_width="fill_parent" android:layout_height="0.0dip" android:layout_weight="1.0" />
+        </LinearLayout>
+    </LinearLayout>
+</FrameLayout>

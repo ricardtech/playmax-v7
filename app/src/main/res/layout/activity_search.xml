@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout android:orientation="vertical" android:background="#ff000000" android:layout_width="fill_parent" android:layout_height="fill_parent"
+  xmlns:android="http://schemas.android.com/apk/res/android">
+    <LinearLayout android:gravity="center_vertical" android:orientation="horizontal" android:background="#ff121212" android:layout_width="fill_parent" android:layout_height="56.0dip" android:paddingStart="16.0dip" android:paddingEnd="16.0dip">
+        <ImageView android:id="@id/btnBack" android:background="@drawable/bg_sidebar_nav_item" android:padding="6.0dip" android:focusable="true" android:clickable="true" android:layout_width="36.0dip" android:layout_height="36.0dip" android:src="@drawable/ic_back" android:tint="@color/text_sidebar_color" android:contentDescription="Voltar" />
+        <EditText android:textSize="14.0sp" android:textColor="#ffffffff" android:textColorHint="#ff888888" android:id="@id/etSearch" android:background="@drawable/bg_search_field" android:layout_width="0.0dip" android:layout_height="40.0dip" android:hint="@string/search_hint" android:singleLine="true" android:drawablePadding="8.0dip" android:layout_weight="1.0" android:inputType="text" android:imeOptions="actionSearch" android:drawableStart="@drawable/ic_search" android:paddingStart="12.0dip" android:paddingEnd="12.0dip" android:layout_marginStart="12.0dip" />
+    </LinearLayout>
+    <View android:background="#1affffff" android:layout_width="fill_parent" android:layout_height="1.0dip" />
+    <ScrollView android:layout_width="fill_parent" android:layout_height="fill_parent" android:fillViewport="true">
+        <LinearLayout android:orientation="vertical" android:id="@id/resultsContainer" android:padding="16.0dip" android:visibility="gone" android:layout_width="fill_parent" android:layout_height="wrap_content">
+            <LinearLayout android:orientation="vertical" android:id="@id/sectionChannels" android:visibility="gone" android:layout_width="fill_parent" android:layout_height="wrap_content">
+                <LinearLayout android:gravity="center_vertical" android:orientation="horizontal" android:layout_width="fill_parent" android:layout_height="wrap_content">
+                    <TextView android:textSize="14.0sp" android:textStyle="bold" android:textColor="#ffe5a00d" android:layout_width="0.0dip" android:layout_height="wrap_content" android:text="@string/search_channels" android:layout_weight="1.0" />
+                    <TextView android:textSize="12.0sp" android:textColor="#ff888888" android:id="@id/tvChannelsCount" android:layout_width="wrap_content" android:layout_height="wrap_content" />
+                </LinearLayout>
+                <View android:background="#1ae5a00d" android:layout_width="fill_parent" android:layout_height="1.0dip" android:layout_marginTop="6.0dip" android:layout_marginBottom="8.0dip" />
+                <androidx.recyclerview.widget.RecyclerView android:id="@id/rvChannels" android:clipToPadding="false" android:layout_width="fill_parent" android:layout_height="wrap_content" />
+            </LinearLayout>
+            <LinearLayout android:orientation="vertical" android:id="@id/sectionMovies" android:visibility="gone" android:layout_width="fill_parent" android:layout_height="wrap_content" android:layout_marginTop="16.0dip">
+                <LinearLayout android:gravity="center_vertical" android:orientation="horizontal" android:layout_width="fill_parent" android:layout_height="wrap_content">
+                    <TextView android:textSize="14.0sp" android:textStyle="bold" android:textColor="#ffe5a00d" android:layout_width="0.0dip" android:layout_height="wrap_content" android:text="@string/search_movies" android:layout_weight="1.0" />
+                    <TextView android:textSize="12.0sp" android:textColor="#ff888888" android:id="@id/tvMoviesCount" android:layout_width="wrap_content" android:layout_height="wrap_content" />
+                </LinearLayout>
+                <View android:background="#1ae5a00d" android:layout_width="fill_parent" android:layout_height="1.0dip" android:layout_marginTop="6.0dip" android:layout_marginBottom="8.0dip" />
+                <androidx.recyclerview.widget.RecyclerView android:id="@id/rvMovies" android:clipToPadding="false" android:layout_width="fill_parent" android:layout_height="wrap_content" />
+            </LinearLayout>
+            <LinearLayout android:orientation="vertical" android:id="@id/sectionSeries" android:visibility="gone" android:layout_width="fill_parent" android:layout_height="wrap_content" android:layout_marginTop="16.0dip">
+                <LinearLayout android:gravity="center_vertical" android:orientation="horizontal" android:layout_width="fill_parent" android:layout_height="wrap_content">
+                    <TextView android:textSize="14.0sp" android:textStyle="bold" android:textColor="#ffe5a00d" android:layout_width="0.0dip" android:layout_height="wrap_content" android:text="@string/search_series" android:layout_weight="1.0" />
+                    <TextView android:textSize="12.0sp" android:textColor="#ff888888" android:id="@id/tvSeriesCount" android:layout_width="wrap_content" android:layout_height="wrap_content" />
+                </LinearLayout>
+                <View android:background="#1ae5a00d" android:layout_width="fill_parent" android:layout_height="1.0dip" android:layout_marginTop="6.0dip" android:layout_marginBottom="8.0dip" />
+                <androidx.recyclerview.widget.RecyclerView android:id="@id/rvSeries" android:clipToPadding="false" android:layout_width="fill_parent" android:layout_height="wrap_content" />
+            </LinearLayout>
+        </LinearLayout>
+    </ScrollView>
+</LinearLayout>

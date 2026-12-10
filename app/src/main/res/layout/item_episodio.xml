@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout android:orientation="vertical" android:id="@id/episode_container" android:focusable="true" android:clickable="true" android:layout_width="220.0dip" android:layout_height="wrap_content" android:layout_marginEnd="14.0dip"
+  xmlns:android="http://schemas.android.com/apk/res/android">
+    <FrameLayout android:layout_width="fill_parent" android:layout_height="130.0dip" android:layout_marginBottom="6.0dip">
+        <ImageView android:id="@id/iv_episode_thumbnail" android:background="@drawable/rounded_corners" android:layout_width="fill_parent" android:layout_height="fill_parent" android:scaleType="centerCrop" />
+        <TextView android:textSize="11.0sp" android:textStyle="bold" android:textColor="@android:color/white" android:layout_gravity="start|bottom|center" android:id="@id/tv_episode_number" android:background="#80000000" android:padding="4.0dip" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_margin="4.0dip" />
+        <ImageView android:layout_gravity="center" android:background="#80000000" android:padding="4.0dip" android:layout_width="24.0dip" android:layout_height="24.0dip" android:src="@android:drawable/ic_media_play" />
+        <ProgressBar android:layout_gravity="bottom" android:id="@id/progress_watched" android:visibility="gone" android:layout_width="fill_parent" android:layout_height="3.0dip" android:max="100" android:progress="0" android:progressDrawable="@drawable/progress_watched_drawable" style="@android:style/Widget.ProgressBar.Horizontal" />
+        <View android:id="@id/episode_focus_selector" android:background="@drawable/selector_episode_focus" android:layout_width="fill_parent" android:layout_height="fill_parent" />
+    </FrameLayout>
+    <TextView android:textSize="13.0sp" android:textStyle="bold" android:textColor="@android:color/white" android:ellipsize="end" android:id="@id/tv_episode_title" android:layout_width="fill_parent" android:layout_height="wrap_content" android:maxLines="2" />
+</LinearLayout>

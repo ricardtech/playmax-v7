@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout android:background="#ff000000" android:layout_width="fill_parent" android:layout_height="fill_parent"
+  xmlns:android="http://schemas.android.com/apk/res/android">
+    <androidx.media3.ui.PlayerView android:id="@id/playerViewBg" android:visibility="gone" android:layout_width="fill_parent" android:layout_height="fill_parent" app:use_controller="false" xmlns:app="http://schemas.android.com/apk/res-auto" />
+    <ProgressBar android:layout_gravity="center" android:id="@id/progressPlayer" android:visibility="gone" android:layout_width="48.0dip" android:layout_height="48.0dip" android:indeterminateTint="#ffe5a00d" />
+    <LinearLayout android:orientation="horizontal" android:id="@id/columnsOverlay" android:layout_width="fill_parent" android:layout_height="fill_parent">
+        <LinearLayout android:orientation="vertical" android:background="#cc000000" android:layout_width="200.0dip" android:layout_height="fill_parent">
+            <LinearLayout android:gravity="center_vertical" android:orientation="horizontal" android:id="@id/btnBack" android:background="?selectableItemBackground" android:paddingLeft="12.0dip" android:paddingRight="12.0dip" android:focusable="true" android:clickable="true" android:layout_width="fill_parent" android:layout_height="48.0dip" android:paddingHorizontal="12.0dip">
+                <ImageView android:layout_width="20.0dip" android:layout_height="20.0dip" android:src="@drawable/ic_arrow_left" android:contentDescription="@null" />
+                <TextView android:textSize="14.0sp" android:textStyle="bold" android:textColor="#ffffffff" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/common_back" android:fontFamily="sans-serif-medium" android:layout_marginStart="8.0dip" />
+            </LinearLayout>
+            <View android:background="#1affffff" android:layout_width="fill_parent" android:layout_height="1.0dip" />
+            <TextView android:textSize="13.0sp" android:textStyle="bold" android:textColor="#ffe5a00d" android:gravity="center_vertical" android:paddingLeft="12.0dip" android:paddingRight="12.0dip" android:layout_width="fill_parent" android:layout_height="40.0dip" android:text="@string/nav_channels" android:fontFamily="sans-serif-medium" android:paddingHorizontal="12.0dip" />
+            <androidx.recyclerview.widget.RecyclerView android:id="@id/rvCategories" android:clipToPadding="false" android:layout_width="fill_parent" android:layout_height="0.0dip" android:layout_weight="1.0" />
+        </LinearLayout>
+        <View android:background="#1affffff" android:layout_width="1.0dip" android:layout_height="fill_parent" />
+        <LinearLayout android:orientation="vertical" android:background="#cc000000" android:layout_width="0.0dip" android:layout_height="fill_parent" android:layout_weight="1.0">
+            <LinearLayout android:gravity="center_vertical" android:orientation="horizontal" android:paddingLeft="12.0dip" android:paddingRight="12.0dip" android:layout_width="fill_parent" android:layout_height="48.0dip" android:paddingHorizontal="12.0dip">
+                <ImageView android:layout_width="20.0dip" android:layout_height="20.0dip" android:src="@drawable/ic_search" android:contentDescription="@null" />
+                <EditText android:textSize="13.0sp" android:textColor="#ffffffff" android:textColorHint="#4dffffff" android:id="@id/etSearch" android:background="@drawable/bg_input_field" android:paddingLeft="12.0dip" android:paddingRight="12.0dip" android:layout_width="0.0dip" android:layout_height="36.0dip" android:hint="@string/live_search_hint" android:maxLines="1" android:layout_weight="1.0" android:inputType="text" android:imeOptions="actionSearch" android:fontFamily="sans-serif" android:layout_marginStart="8.0dip" android:paddingHorizontal="12.0dip" />
+                <TextView android:textSize="11.0sp" android:textColor="#ffffffff" android:gravity="center" android:tag="tvLiveCount" android:background="@drawable/bg_badge_count" android:paddingLeft="10.0dip" android:paddingRight="10.0dip" android:visibility="gone" android:layout_width="wrap_content" android:layout_height="24.0dip" android:maxLines="1" android:fontFamily="sans-serif-medium" android:layout_marginStart="8.0dip" />
+            </LinearLayout>
+            <View android:background="#1affffff" android:layout_width="fill_parent" android:layout_height="1.0dip" />
+            <androidx.recyclerview.widget.RecyclerView android:id="@id/rvChannels" android:nextFocusRight="@id/rvEpg" android:clipToPadding="false" android:layout_width="fill_parent" android:layout_height="0.0dip" android:layout_weight="1.0" />
+        </LinearLayout>
+        <View android:background="#1affffff" android:layout_width="1.0dip" android:layout_height="fill_parent" />
+        <LinearLayout android:orientation="vertical" android:background="#cc000000" android:layout_width="280.0dip" android:layout_height="fill_parent">
+            <LinearLayout android:gravity="center_vertical" android:orientation="horizontal" android:paddingLeft="12.0dip" android:paddingRight="12.0dip" android:layout_width="fill_parent" android:layout_height="48.0dip" android:paddingHorizontal="12.0dip">
+                <ImageView android:id="@id/imgEpgChannelIcon" android:layout_width="30.0dip" android:layout_height="30.0dip" android:scaleType="fitCenter" android:contentDescription="@null" />
+                <TextView android:textSize="13.0sp" android:textStyle="bold" android:textColor="#ffe5a00d" android:ellipsize="end" android:id="@id/tvEpgChannelName" android:layout_width="0.0dip" android:layout_height="wrap_content" android:text="@string/live_guide" android:maxLines="1" android:layout_weight="1.0" android:fontFamily="sans-serif-medium" android:layout_marginStart="8.0dip" />
+            </LinearLayout>
+            <View android:background="#1affffff" android:layout_width="fill_parent" android:layout_height="1.0dip" />
+            <TextView android:textSize="13.0sp" android:textColor="#4dffffff" android:gravity="center" android:id="@id/tvEpgEmpty" android:visibility="visible" android:layout_width="fill_parent" android:layout_height="fill_parent" android:text="@string/live_empty_guide" android:fontFamily="sans-serif" android:textAlignment="center" />
+            <ProgressBar android:layout_gravity="center" android:id="@id/progressEpg" android:visibility="gone" android:layout_width="24.0dip" android:layout_height="24.0dip" android:layout_marginTop="24.0dip" android:indeterminateTint="#ffe5a00d" />
+            <androidx.recyclerview.widget.RecyclerView android:id="@id/rvEpg" android:visibility="gone" android:clipToPadding="false" android:layout_width="fill_parent" android:layout_height="0.0dip" android:layout_weight="1.0" />
+        </LinearLayout>
+    </LinearLayout>
+</FrameLayout>

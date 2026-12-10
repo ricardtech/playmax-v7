@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<RelativeLayout android:layout_width="fill_parent" android:layout_height="fill_parent"
+  xmlns:android="http://schemas.android.com/apk/res/android">
+    <ImageView android:id="@id/iv_movie_backdrop" android:background="#ff000000" android:layout_width="fill_parent" android:layout_height="fill_parent" android:scaleType="centerCrop" />
+    <View android:background="@drawable/gradient_overlay" android:layout_width="fill_parent" android:layout_height="fill_parent" />
+    <TextView android:textSize="13.0sp" android:textStyle="bold" android:textColor="#ffffffff" android:gravity="center" android:id="@id/btn_back" android:background="@drawable/selector_vod" android:paddingTop="8.0dip" android:paddingBottom="8.0dip" android:focusable="true" android:focusableInTouchMode="false" android:clickable="true" android:layout_width="wrap_content" android:layout_height="38.0dip" android:layout_marginTop="20.0dip" android:text="← VOLTAR" android:layout_alignParentTop="true" android:paddingStart="18.0dip" android:paddingEnd="18.0dip" android:layout_marginEnd="20.0dip" android:layout_alignParentEnd="true" android:elevation="12.0dip" />
+    <FrameLayout android:id="@id/loading_overlay" android:background="#80000000" android:visibility="gone" android:layout_width="fill_parent" android:layout_height="fill_parent">
+        <ProgressBar android:layout_gravity="center" android:layout_width="50.0dip" android:layout_height="50.0dip" android:indeterminateTint="#ffe5a00d" />
+        <TextView android:textSize="14.0sp" android:textColor="#ffffffff" android:layout_gravity="center" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="80.0dip" android:text="@string/splash_loading" />
+    </FrameLayout>
+    <ScrollView android:background="#cc000000" android:layout_width="fill_parent" android:layout_height="fill_parent" android:fillViewport="true">
+        <LinearLayout android:orientation="vertical" android:padding="20.0dip" android:layout_width="fill_parent" android:layout_height="wrap_content">
+            <TextView android:textSize="32.0sp" android:textStyle="bold" android:textColor="#ffffffff" android:gravity="start" android:id="@id/tv_title" android:layout_width="fill_parent" android:layout_height="wrap_content" android:layout_marginTop="20.0dip" android:layout_marginBottom="12.0dip" android:shadowColor="#ff000000" android:shadowDx="2.0" android:shadowDy="2.0" android:shadowRadius="4.0" />
+            <LinearLayout android:gravity="start|center" android:orientation="horizontal" android:layout_width="fill_parent" android:layout_height="wrap_content" android:layout_marginBottom="8.0dip">
+                <TextView android:textSize="14.0sp" android:textColor="#ffaaaaaa" android:id="@id/tv_year" android:layout_width="wrap_content" android:layout_height="wrap_content" />
+                <TextView android:textSize="14.0sp" android:textColor="#ffaaaaaa" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="•" android:layout_marginStart="8.0dip" />
+                <TextView android:textSize="14.0sp" android:textColor="#ffaaaaaa" android:id="@id/tv_category" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="8.0dip" />
+            </LinearLayout>
+            <LinearLayout android:gravity="start" android:orientation="horizontal" android:layout_width="fill_parent" android:layout_height="wrap_content" android:layout_marginBottom="16.0dip">
+                <TextView android:textSize="12.0sp" android:textStyle="bold" android:textColor="#ffffffff" android:id="@id/tv_rating" android:background="#ff333333" android:padding="4.0dip" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginEnd="8.0dip" />
+                <TextView android:textSize="12.0sp" android:textColor="#ffffffff" android:id="@id/tv_duration" android:background="#ff333333" android:padding="4.0dip" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginEnd="8.0dip" />
+            </LinearLayout>
+            <TextView android:textSize="14.0sp" android:textColor="#ffcccccc" android:id="@id/tv_synopsis" android:layout_width="fill_parent" android:layout_height="wrap_content" android:layout_marginBottom="24.0dip" android:lineSpacingExtra="4.0dip" />
+            <TextView android:textSize="13.0sp" android:textColor="#ffaaaaaa" android:id="@id/tv_cast_label" android:layout_width="fill_parent" android:layout_height="wrap_content" android:layout_marginBottom="8.0dip" />
+            <TextView android:textSize="16.0sp" android:textStyle="bold" android:textColor="#ffffffff" android:id="@id/tv_cast_section_title" android:visibility="gone" android:layout_width="fill_parent" android:layout_height="wrap_content" android:layout_marginBottom="8.0dip" android:text="@string/vod_cast_main" />
+            <androidx.recyclerview.widget.RecyclerView android:id="@id/rv_cast" android:visibility="gone" android:clipToPadding="false" android:layout_width="fill_parent" android:layout_height="wrap_content" android:layout_marginBottom="16.0dip" />
+            <LinearLayout android:orientation="vertical" android:id="@id/ll_filmography_section" android:visibility="gone" android:layout_width="fill_parent" android:layout_height="wrap_content" android:layout_marginBottom="16.0dip">
+                <TextView android:textSize="16.0sp" android:textStyle="bold" android:textColor="#ffe5a00d" android:id="@id/tv_filmography_title" android:layout_width="fill_parent" android:layout_height="wrap_content" android:layout_marginBottom="8.0dip" />
+                <androidx.recyclerview.widget.RecyclerView android:id="@id/rv_filmography" android:clipToPadding="false" android:layout_width="fill_parent" android:layout_height="wrap_content" />
+            </LinearLayout>
+            <LinearLayout android:gravity="start|center" android:orientation="horizontal" android:layout_width="fill_parent" android:layout_height="wrap_content" android:layout_marginBottom="32.0dip">
+                <TextView android:textSize="14.0sp" android:textStyle="bold" android:textColor="#ffffffff" android:gravity="center" android:id="@id/btn_play" android:background="@drawable/selector_vod" android:focusable="true" android:focusableInTouchMode="false" android:clickable="true" android:layout_width="150.0dip" android:layout_height="45.0dip" android:text="@string/vod_watch" android:layout_marginEnd="12.0dip" />
+                <TextView android:textSize="14.0sp" android:textStyle="bold" android:textColor="#ffffffff" android:gravity="center" android:id="@id/btn_favorite" android:background="@drawable/selector_vod" android:focusable="true" android:focusableInTouchMode="false" android:clickable="true" android:layout_width="150.0dip" android:layout_height="45.0dip" android:text="@string/vod_favorite" android:layout_marginEnd="12.0dip" />
+                <TextView android:textSize="14.0sp" android:textStyle="bold" android:textColor="#ffff5555" android:gravity="center" android:id="@id/btn_remove_history" android:background="@drawable/selector_vod" android:focusable="true" android:focusableInTouchMode="false" android:clickable="true" android:layout_width="wrap_content" android:layout_height="45.0dip" android:text="@string/vod_remove_history" android:paddingStart="16.0dip" android:paddingEnd="16.0dip" />
+            </LinearLayout>
+            <View android:layout_width="fill_parent" android:layout_height="24.0dip" />
+        </LinearLayout>
+    </ScrollView>
+</RelativeLayout>

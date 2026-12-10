@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout android:background="@color/background_dark" android:layout_width="fill_parent" android:layout_height="fill_parent"
+  xmlns:android="http://schemas.android.com/apk/res/android">
+    <LinearLayout android:gravity="center" android:layout_gravity="center" android:orientation="vertical" android:layout_width="wrap_content" android:layout_height="wrap_content">
+        <ImageView android:id="@id/ivLogo" android:layout_width="260.0dip" android:layout_height="146.0dip" android:src="@drawable/splash_banner_tv" android:scaleType="fitCenter" android:contentDescription="Logo" />
+        <ProgressBar android:id="@id/progressBar" android:visibility="gone" android:layout_width="200.0dip" android:layout_height="4.0dip" android:layout_marginTop="32.0dip" android:indeterminate="true" android:indeterminateTint="@color/accent_gold" style="@android:style/Widget.ProgressBar.Horizontal" />
+        <TextView android:textSize="12.0sp" android:textColor="@color/text_secondary" android:id="@id/tvSyncStatus" android:visibility="gone" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="16.0dip" android:text="@string/splash_loading" android:fontFamily="sans-serif-medium" android:letterSpacing="0.15" />
+    </LinearLayout>
+    <TextView android:textSize="10.0sp" android:textColor="@color/text_tertiary" android:layout_gravity="bottom|center" android:id="@id/tvEngine" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginBottom="24.0dip" android:text="@string/splash_engine" android:fontFamily="sans-serif-light" android:letterSpacing="0.2" />
+</FrameLayout>

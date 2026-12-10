@@ -1,0 +1,147 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
+    <uses-feature
+        android:name="android.software.leanback"
+        android:required="false" />
+    <uses-feature
+        android:name="android.hardware.touchscreen"
+        android:required="false" />
+
+    <application
+        android:name="com.studio.gpcpro.WebPlayerApplication"
+        android:allowBackup="true"
+        android:banner="@drawable/banner_tv"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:extractNativeLibs="true"
+        android:fullBackupContent="@xml/backup_rules"
+        android:hardwareAccelerated="true"
+        android:icon="@mipmap/ic_launcher"
+        android:label="@string/app_name"
+        android:largeHeap="true"
+        android:logo="@drawable/banner_tv"
+        android:roundIcon="@mipmap/ic_launcher_round"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.WebPlayer"
+        android:usesCleartextTraffic="true">
+
+        <activity
+            android:name="com.studio.gpcpro.iptv.ui.splash.SplashActivity"
+            android:exported="true"
+            android:screenOrientation="sensorLandscape"
+            android:theme="@style/Theme.WebPlayer.Splash">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+                <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <activity
+            android:name="com.studio.gpcpro.iptv.ui.login.LoginActivity"
+            android:exported="false"
+            android:screenOrientation="sensorLandscape"
+            android:theme="@style/Theme.WebPlayer.Login"
+            android:windowSoftInputMode="adjustPan|stateHidden" />
+
+        <activity
+            android:name="com.studio.gpcpro.iptv.ui.expired.ExpiredActivity"
+            android:exported="false"
+            android:screenOrientation="sensorLandscape"
+            android:theme="@style/Theme.WebPlayer.Login" />
+
+        <activity
+            android:name="com.maxrebrands.activity.ChatbotActivity"
+            android:exported="false"
+            android:screenOrientation="sensorLandscape"
+            android:theme="@style/Theme.WebPlayer.Login" />
+
+        <activity
+            android:name="com.maxrebrands.activity.MultiDnsActivity"
+            android:exported="false"
+            android:screenOrientation="sensorLandscape"
+            android:theme="@style/Theme.WebPlayer.Login" />
+
+        <activity
+            android:name="com.studio.gpcpro.iptv.ui.home.HomeActivity"
+            android:exported="false"
+            android:screenOrientation="sensorLandscape"
+            android:theme="@style/Theme.WebPlayer.Home" />
+
+        <activity
+            android:name="com.studio.gpcpro.iptv.ui.profile.ProfileSelectorActivity"
+            android:exported="false"
+            android:screenOrientation="sensorLandscape"
+            android:theme="@style/Theme.WebPlayer.Home" />
+
+        <activity
+            android:name="com.studio.gpcpro.iptv.ui.live.LiveChannelsActivity"
+            android:exported="false"
+            android:screenOrientation="sensorLandscape"
+            android:theme="@style/Theme.WebPlayer.Home" />
+
+        <activity
+            android:name="com.studio.gpcpro.iptv.ui.live.LivePlayerActivity"
+            android:configChanges="orientation|screenLayout|screenSize|smallestScreenSize"
+            android:exported="false"
+            android:screenOrientation="sensorLandscape"
+            android:supportsPictureInPicture="true"
+            android:theme="@style/Theme.WebPlayer.Home" />
+
+        <activity
+            android:name="com.studio.gpcpro.iptv.ui.vod.VodBrowserActivity"
+            android:exported="false"
+            android:screenOrientation="sensorLandscape"
+            android:theme="@style/Theme.WebPlayer.Home" />
+
+        <activity
+            android:name="com.studio.gpcpro.iptv.ui.vod.SeriesBrowserActivity"
+            android:exported="false"
+            android:screenOrientation="sensorLandscape"
+            android:theme="@style/Theme.WebPlayer.Home" />
+
+        <activity
+            android:name="com.studio.gpcpro.iptv.ui.search.SearchActivity"
+            android:exported="false"
+            android:screenOrientation="sensorLandscape"
+            android:theme="@style/Theme.WebPlayer.Home"
+            android:windowSoftInputMode="adjustResize|stateVisible" />
+
+        <activity
+            android:name="com.studio.gpcpro.iptv.ui.gamelink.GameLinkActivity"
+            android:exported="false"
+            android:screenOrientation="sensorLandscape"
+            android:theme="@style/Theme.WebPlayer.Home" />
+
+        <activity
+            android:name="com.studio.gpcpro.iptv.ui.settings.SettingsActivity"
+            android:exported="false"
+            android:screenOrientation="sensorLandscape"
+            android:theme="@style/Theme.WebPlayer.Home" />
+
+        <activity
+            android:name="com.studio.gpcpro.iptv.ui.vod.VodPlayerActivity"
+            android:configChanges="orientation|screenLayout|screenSize|smallestScreenSize"
+            android:exported="false"
+            android:screenOrientation="sensorLandscape"
+            android:supportsPictureInPicture="true"
+            android:theme="@style/Theme.WebPlayer.Home" />
+
+        <activity
+            android:name="com.studio.gpcpro.iptv.ui.vod.VodDetailsActivity"
+            android:exported="false"
+            android:screenOrientation="sensorLandscape"
+            android:theme="@style/Theme.WebPlayer.Home" />
+
+        <activity
+            android:name="com.studio.gpcpro.iptv.ui.vod.EpisodeActivity"
+            android:exported="false"
+            android:screenOrientation="sensorLandscape"
+            android:theme="@style/Theme.WebPlayer.Home" />
+    </application>
+</manifest>

@@ -1,0 +1,70 @@
+package com.studio.gpcpro.iptv.ui.search;
+
+import androidx.constraintlayout.widget.ConstraintLayout;
+import com.studio.gpcpro.iptv.data.IptvRepository;
+import com.studio.gpcpro.iptv.model.SeriesItem;
+import java.util.List;
+import kotlin.Metadata;
+import kotlin.ResultKt;
+import kotlin.Unit;
+import kotlin.coroutines.Continuation;
+import kotlin.coroutines.intrinsics.IntrinsicsKt;
+import kotlin.coroutines.jvm.internal.DebugMetadata;
+import kotlin.coroutines.jvm.internal.SuspendLambda;
+import kotlin.jvm.functions.Function2;
+import kotlin.jvm.internal.Intrinsics;
+import kotlinx.coroutines.CoroutineScope;
+
+/* JADX INFO: compiled from: SearchActivity.kt */
+/* JADX INFO: loaded from: classes3.dex */
+@DebugMetadata(c = "com.studio.gpcpro.iptv.ui.search.SearchActivity$loadData$1$series$1", f = "SearchActivity.kt", i = {}, l = {83}, m = "invokeSuspend", n = {}, s = {})
+final class SearchActivity$loadData$1$series$1 extends SuspendLambda implements Function2<CoroutineScope, Continuation<? super List<? extends SeriesItem>>, Object> {
+    int label;
+    final /* synthetic */ SearchActivity this$0;
+
+    /* JADX WARN: 'super' call moved to the top of the method (can break code semantics) */
+    SearchActivity$loadData$1$series$1(SearchActivity searchActivity, Continuation<? super SearchActivity$loadData$1$series$1> continuation) {
+        super(2, (Continuation) continuation);
+        this.this$0 = searchActivity;
+    }
+
+    @Override // kotlin.coroutines.jvm.internal.BaseContinuationImpl
+    public final Continuation<Unit> create(Object obj, Continuation<?> continuation) {
+        return (Continuation) new SearchActivity$loadData$1$series$1(this.this$0, (Continuation) continuation);
+    }
+
+    @Override // kotlin.jvm.functions.Function2
+    public /* bridge */ /* synthetic */ Object invoke(CoroutineScope coroutineScope, Continuation<? super List<? extends SeriesItem>> continuation) {
+        return invoke2(coroutineScope, (Continuation<? super List<SeriesItem>>) continuation);
+    }
+
+    /* JADX INFO: renamed from: invoke, reason: avoid collision after fix types in other method */
+    public final Object invoke2(CoroutineScope coroutineScope, Continuation<? super List<SeriesItem>> continuation) {
+        return ((SearchActivity$loadData$1$series$1) (Continuation) create(coroutineScope, continuation)).invokeSuspend(Unit.INSTANCE);
+    }
+
+    @Override // kotlin.coroutines.jvm.internal.BaseContinuationImpl
+    public final Object invokeSuspend(Object obj) {
+        Object coroutine_suspended = IntrinsicsKt.getCOROUTINE_SUSPENDED();
+        int i = this.label;
+        if (i == 0) {
+            ResultKt.throwOnFailure(obj);
+            IptvRepository iptvRepository = this.this$0.repository;
+            if (iptvRepository == null) {
+                Intrinsics.throwUninitializedPropertyAccessException("repository");
+                iptvRepository = null;
+            }
+            this.label = 1;
+            obj = iptvRepository.getSeries(this);
+            if (obj == coroutine_suspended) {
+                return coroutine_suspended;
+            }
+        } else {
+            if (i != 1) {
+                throw new IllegalStateException("call to 'resume' before 'invoke' with coroutine");
+            }
+            ResultKt.throwOnFailure(obj);
+        }
+        return obj;
+    }
+}

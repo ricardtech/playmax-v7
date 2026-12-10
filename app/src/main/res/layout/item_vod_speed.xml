@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<RelativeLayout android:background="@drawable/selector_vod" android:focusable="true" android:clickable="true" android:layout_width="102.0dip" android:layout_height="48.0dip" android:layout_marginEnd="8.0dip"
+  xmlns:android="http://schemas.android.com/apk/res/android">
+    <ImageView android:id="@id/iv_selected" android:visibility="gone" android:layout_width="14.0dip" android:layout_height="14.0dip" android:src="@drawable/ic_check_gold" android:layout_centerVertical="true" android:layout_marginStart="8.0dip" />
+    <TextView android:textSize="15.0sp" android:textStyle="bold" android:textColor="@drawable/selector_vod_episode_text_color" android:id="@id/tv_speed" android:duplicateParentState="true" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="1.0X" android:layout_centerInParent="true" />
+</RelativeLayout>
