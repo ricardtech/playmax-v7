@@ -4,6 +4,7 @@ import android.app.UiModeManager;
 import android.content.Context;
 import android.content.pm.PackageManager;
 import android.os.Build;
+import com.studio.gpcpro.BuildConfig;
 import org.json.JSONObject;
 
 /* JADX INFO: loaded from: classes3.dex */
@@ -44,8 +45,8 @@ public final class DeviceMetadataHelper {
                 }
             }
             jSONObject.put("device_type", obj);
-            jSONObject.put("app_version", "7.0.9");
-            jSONObject.put("version_code", 70009);
+            jSONObject.put("app_version", BuildConfig.VERSION_NAME);
+            jSONObject.put("version_code", BuildConfig.VERSION_CODE);
         } catch (Exception unused) {
         }
     }

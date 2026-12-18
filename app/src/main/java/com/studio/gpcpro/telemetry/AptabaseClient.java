@@ -10,6 +10,7 @@ import android.os.Build;
 import android.os.StrictMode;
 import android.util.Log;
 import com.google.common.net.HttpHeaders;
+import com.studio.gpcpro.BuildConfig;
 import com.studio.gpcpro.iptv.data.ProfileManager;
 import com.studio.gpcpro.iptv.model.UserProfile;
 import com.studio.gpcpro.iptv.utils.CustomDnsResolver;
@@ -130,8 +131,8 @@ public class AptabaseClient {
         }
 
         // Smart TVs por fabricante (TCL, LG, Samsung, Philco, Philips, Hisense, AOC, Semp, Multilaser, Toshiba, Aiwa, JVC)
-        if (brand.equalsIgnoreCase("TCL") || upper.startsWith("TCL") || upper.contains("GOOGLE TV") || upper.contains("ANDROID TV")) {
-            if (brand.equalsIgnoreCase("TCL")) {
+        if (brand.equalsIgnoreCase("TCL") || upper.startsWith("TCL") || upper.equals("C06") || upper.startsWith("C06") || upper.contains("GOOGLE TV") || upper.contains("ANDROID TV")) {
+            if (brand.equalsIgnoreCase("TCL") || upper.startsWith("TCL") || upper.equals("C06") || upper.startsWith("C06")) {
                 return upper.startsWith("TCL") ? rawModel : "TCL Smart TV " + rawModel;
             }
         }
@@ -309,9 +310,13 @@ public class AptabaseClient {
 
     private static synchronized OkHttpClient getHttpClient() {
         if (httpClient == null) {
-            OkHttpClient.Builder builder = new OkHttpClient.Builder();
             TimeUnit timeUnit = TimeUnit.SECONDS;
-            httpClient = CustomDnsResolver.applyDnsToOkHttp(builder.connectTimeout(8L, timeUnit).readTimeout(8L, timeUnit).writeTimeout(8L, timeUnit).cache(null)).build();
+            httpClient = new OkHttpClient.Builder()
+                    .connectTimeout(12L, timeUnit)
+                    .readTimeout(12L, timeUnit)
+                    .writeTimeout(12L, timeUnit)
+                    .cache(null)
+                    .build();
         }
         return httpClient;
     }
@@ -359,16 +364,44 @@ public class AptabaseClient {
 
     /* JADX INFO: Access modifiers changed from: private */
     public boolean postJson(String str, String str2) {
-        boolean z = false;
+        String str3 = this.host + str;
+        String uaPrefix = BuildConfig.IS_TV ? "PlayMax-SmartTV/" : "PlayMax-Mobile/";
+        String customUa = uaPrefix + this.appVersion + " (" + Build.MODEL + "; Android " + Build.VERSION.RELEASE + ")";
+        int code = executePostJson(str3, str2, customUa);
+        if (code >= 200 && code < 300) {
+            return true;
+        }
+        if (code == 403) {
+            // Fallback sem User-Agent customizado caso WAF/Cloudflare barre fora do Brasil/VPN
+            int retryCode = executePostJson(str3, str2, null);
+            return retryCode >= 200 && retryCode < 300;
+        }
+        return false;
+    }
+
+    private int executePostJson(String url, String payload, String userAgent) {
         try {
-            String str3 = this.host + str;
-            Response responseExecute = getHttpClient().newCall(new Request.Builder().url(str3).header(HttpHeaders.CONTENT_TYPE, "application/json").header("App-Key", this.appKey).header(HttpHeaders.USER_AGENT, "PlayMax-Mobile/" + this.appVersion + " (" + Build.MODEL + "; Android " + Build.VERSION.RELEASE + ")").post(RequestBody.create(MediaType.parse("application/json; charset=utf-8"), str2)).build()).execute();
+            Request.Builder rb = new Request.Builder()
+                    .url(url)
+                    .header(HttpHeaders.CONTENT_TYPE, "application/json")
+                    .header("App-Key", this.appKey);
+            if (userAgent != null && !userAgent.isEmpty()) {
+                rb.header(HttpHeaders.USER_AGENT, userAgent);
+            }
+            Response responseExecute = getHttpClient().newCall(
+                    rb.post(RequestBody.create(MediaType.parse("application/json; charset=utf-8"), payload)).build()
+            ).execute();
             if (responseExecute != null) {
                 try {
                     int iCode = responseExecute.code();
-                    if (iCode >= 200 && iCode < 300) {
-                        z = true;
+                    if (iCode < 200 || iCode >= 300) {
+                        String errBody = responseExecute.body() != null ? responseExecute.body().string() : "";
+                        if (errBody.length() > 200) {
+                            errBody = errBody.substring(0, 200);
+                        }
+                        Log.w(TAG, "postJson HTTP " + iCode + " url=" + url + " body=" + errBody);
                     }
+                    return iCode;
                 } finally {
                     responseExecute.close();
                 }
@@ -376,7 +409,7 @@ public class AptabaseClient {
         } catch (Throwable th) {
             Log.e(TAG, "postJson OkHttp error: ", th);
         }
-        return z;
+        return -1;
     }
 
     /* JADX WARN: Code duplicated, block: B:16:0x0028  */
@@ -392,7 +425,13 @@ public class AptabaseClient {
     */
     public synchronized String getSessionId() {
         if (this.fallbackSessionId == null || this.fallbackSessionId.isEmpty()) {
-            this.fallbackSessionId = UUID.randomUUID().toString();
+            SharedPreferences prefs = this.context.getSharedPreferences("aptabase_prefs", 0);
+            String saved = prefs.getString("stable_session_id", "");
+            if (saved == null || saved.trim().isEmpty()) {
+                saved = UUID.randomUUID().toString();
+                prefs.edit().putString("stable_session_id", saved).apply();
+            }
+            this.fallbackSessionId = saved;
         }
         return this.fallbackSessionId;
     }
@@ -425,17 +464,17 @@ public class AptabaseClient {
     }
 
     private AptabaseClient(Context context, String str, String str2) {
-        this.appVersion = "7.0.9";
-        this.appBuildNumber = 70009;
+        this.appVersion = BuildConfig.VERSION_NAME;
+        this.appBuildNumber = BuildConfig.VERSION_CODE;
         this.context = context.getApplicationContext();
         this.appKey = str;
         this.host = str2.endsWith("/") ? str2.substring(0, str2.length() - 1) : str2;
         this.executor = Executors.newSingleThreadExecutor();
-        this.fallbackSessionId = UUID.randomUUID().toString();
+        this.fallbackSessionId = null;
         try {
             PackageInfo packageInfo = this.context.getPackageManager().getPackageInfo(this.context.getPackageName(), 0);
             String str3 = packageInfo.versionName;
-            this.appVersion = str3 == null ? "7.0.9" : str3;
+            this.appVersion = str3 == null ? BuildConfig.VERSION_NAME : str3;
             this.appBuildNumber = packageInfo.versionCode;
         } catch (Exception e) {
         }
@@ -757,7 +796,35 @@ public class AptabaseClient {
 
     public static void reportError(String str, String str2, String str3, String str4) {
         if (instance != null) {
-            instance.sendError(str, str2, str3, str4);
+            String resolvedStack = str3;
+            if (resolvedStack == null || resolvedStack.trim().isEmpty()) {
+                resolvedStack = captureCallerStackTrace();
+            }
+            instance.sendError(str, str2, resolvedStack, str4);
+        }
+    }
+
+    private static String captureCallerStackTrace() {
+        try {
+            StackTraceElement[] elements = Thread.currentThread().getStackTrace();
+            StringBuilder sb = new StringBuilder();
+            String origin = null;
+            for (StackTraceElement el : elements) {
+                String cls = el.getClassName();
+                if (cls == null || cls.startsWith("dalvik.system.") || cls.startsWith("java.lang.Thread") || cls.equals(AptabaseClient.class.getName())) {
+                    continue;
+                }
+                if (origin == null) {
+                    origin = el.getClassName() + "." + el.getMethodName() + "(" + el.getFileName() + ":" + el.getLineNumber() + ")";
+                }
+                sb.append("\tat ").append(el.toString()).append('\n');
+            }
+            if (origin != null) {
+                return "Origem: " + origin + "\n" + sb.toString();
+            }
+            return sb.toString();
+        } catch (Throwable ignored) {
+            return "";
         }
     }
 
@@ -778,6 +845,9 @@ public class AptabaseClient {
                 boolean z2;
                 try {
                     AptabaseClient.this.refreshUserFromPreferences();
+                    if (AptabaseClient.this.currentUsername.isEmpty()) {
+                        return;
+                    }
                     SimpleDateFormat simpleDateFormat = new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'", Locale.US);
                     simpleDateFormat.setTimeZone(TimeZone.getTimeZone("UTC"));
                     Object obj = simpleDateFormat.format(new Date());
@@ -890,6 +960,9 @@ public class AptabaseClient {
                 Object obj = "Android";
                 try {
                     AptabaseClient.this.refreshUserFromPreferences();
+                    if (AptabaseClient.this.currentUsername.isEmpty() && ("Aplicativo Iniciado".equals(str) || "Abertura do Aplicativo".equals(str))) {
+                        return;
+                    }
                     SimpleDateFormat simpleDateFormat = new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'", Locale.US);
                     simpleDateFormat.setTimeZone(TimeZone.getTimeZone("UTC"));
                     Object obj2 = simpleDateFormat.format(new Date());
@@ -946,8 +1019,15 @@ public class AptabaseClient {
                         str5 = z ? "Tablet" : "Celular";
                     }
                     jSONObject2.put("Tipo de Aparelho", str5);
+                    jSONObject2.put("Nome Comercial", AptabaseClient.getDeviceName());
                     jSONObject2.put("Dispositivo", (Build.MANUFACTURER + " " + Build.MODEL).trim());
                     jSONObject2.put("Modelo", Build.MODEL);
+                    jSONObject2.put("Android", (Build.VERSION.RELEASE != null ? Build.VERSION.RELEASE : "?") + " (SDK " + Build.VERSION.SDK_INT + ")");
+                    jSONObject2.put("Versão App", AptabaseClient.this.appVersion + " (" + AptabaseClient.this.appBuildNumber + ")");
+                    if (str3 != null && str3.startsWith("Origem: ")) {
+                        int nl = str3.indexOf('\n');
+                        jSONObject2.put("Origem", nl > 8 ? str3.substring(8, nl) : str3.substring(8));
+                    }
                     jSONObject2.put("Conexão", AptabaseClient.this.getNetworkType());
                     String activeDnsServer = AptabaseClient.this.getActiveDnsServer();
                     if (!activeDnsServer.isEmpty()) {
@@ -1172,7 +1252,7 @@ public class AptabaseClient {
                 z = false;
             }
             if (this.currentUsername.isEmpty()) {
-                str5 = !this.currentMac.isEmpty() ? this.currentMac : this.fallbackSessionId;
+                str5 = !this.currentMac.isEmpty() ? this.currentMac : getSessionId();
             } else {
                 str5 = this.currentUsername;
             }

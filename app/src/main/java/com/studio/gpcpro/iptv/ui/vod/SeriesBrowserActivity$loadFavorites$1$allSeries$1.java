@@ -52,7 +52,7 @@ final class SeriesBrowserActivity$loadFavorites$1$allSeries$1 extends SuspendLam
         if (i == 0) {
             ResultKt.throwOnFailure(obj);
             SeriesBrowserActivity seriesBrowserActivity = this.this$0;
-            CloudSyncManager.syncFavoritesBlocking(seriesBrowserActivity);
+            CloudSyncManager.syncFavorites(seriesBrowserActivity);
             IptvRepository iptvRepository = seriesBrowserActivity.repository;
             if (iptvRepository == null) {
                 Intrinsics.throwUninitializedPropertyAccessException("repository");

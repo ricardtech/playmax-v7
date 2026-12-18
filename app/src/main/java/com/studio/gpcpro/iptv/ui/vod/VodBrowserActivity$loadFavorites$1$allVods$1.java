@@ -51,7 +51,7 @@ final class VodBrowserActivity$loadFavorites$1$allVods$1 extends SuspendLambda i
         if (i == 0) {
             ResultKt.throwOnFailure(obj);
             VodBrowserActivity vodBrowserActivity = this.this$0;
-            CloudSyncManager.syncFavoritesBlocking(vodBrowserActivity);
+            CloudSyncManager.syncFavorites(vodBrowserActivity);
             IptvRepository iptvRepository = vodBrowserActivity.repository;
             if (iptvRepository == null) {
                 Intrinsics.throwUninitializedPropertyAccessException("repository");

@@ -144,6 +144,4 @@ to see the schedule"</string>
     <string name="vod_retry">Try Again</string>
     <string name="vod_search_hint">Search...</string>
     <string name="vod_watch">▶ WATCH</string>
-    <string name="app_version">v7.0.9</string>
-    <string name="app_version_build">v7.0.9 (Build 70009)</string>
 </resources>

@@ -12,6 +12,7 @@ import com.google.gson.reflect.TypeToken;
 import com.google.gson.stream.JsonReader;
 import com.google.gson.stream.JsonToken;
 import com.google.gson.stream.JsonWriter;
+import com.studio.gpcpro.BuildConfig;
 import com.studio.gpcpro.iptv.model.SeriesEpisodeInfo;
 import com.studio.gpcpro.iptv.model.SeriesInfo;
 import com.studio.gpcpro.iptv.model.SeriesInfoData;
@@ -43,7 +44,7 @@ public final class ApiClient {
     /* JADX INFO: renamed from: GERENCIA_BASE_URL$delegate, reason: from kotlin metadata */
     private static final Lazy GERENCIA_BASE_URL;
     public static final ApiClient INSTANCE = new ApiClient();
-    public static final String USER_AGENT = "PlayMax-Mobile";
+    public static final String USER_AGENT = BuildConfig.IS_TV ? "PlayMax-SmartTV" : "PlayMax-Mobile";
 
     /* JADX INFO: renamed from: gerenciaAppService$delegate, reason: from kotlin metadata */
     private static final Lazy gerenciaAppService;

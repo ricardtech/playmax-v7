@@ -376,8 +376,6 @@ para ver a programação"</string>
     <string name="vod_search_hint">Buscar...</string>
     <string name="vod_watch">▶ ASSISTIR</string>
     <string name="app_description">Transmissão nativa com buffer adaptativo, telemetria em tempo real e estabilização de fluxo.</string>
-    <string name="app_version">v7.0.9</string>
-    <string name="app_version_build">v7.0.9 (Build 70009)</string>
     <string name="quality_auto_restored">⚡ Transmissão estabilizada</string>
     <string name="quality_switching_fhd_to_hd">⚡ Sinal instável: Alternando automaticamente para versão HD (720p)...</string>
     <string name="quality_switching_hd_to_sd">⚡ Alternando automaticamente para versão SD (480p)...</string>

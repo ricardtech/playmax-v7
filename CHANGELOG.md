@@ -2,6 +2,308 @@
 
 Todas as mudanças notáveis neste projeto serão documentadas neste arquivo, seguindo o padrão [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.0/).
 
+## [7.2.8] - 17/12/2026
+
+### Melhorado
+- **Migração do Data Source de Streaming para `OkHttpDataSource.Factory` (`LivePlayerConfigHelper`, `VodPlayerActivity`)**:
+  - Causa raiz: `LivePlayerConfigHelper.buildLivePlayer(...)` e `VodPlayerActivity.setupPlayer()` ainda utilizavam `DefaultHttpDataSource.Factory` (`HttpURLConnection`), que não reaproveita `ConnectionPool` nem usa `CustomOkHttpDns` (DoH), causando engasgos em playlists HLS (`.m3u8`) e troca de segmentos `.ts` sob latência/TTFB alto.
+  - Implementado `LivePlayerConfigHelper.createStreamingDataSourceFactory(Context, int connectTimeoutMs, int readTimeoutMs)` com `OkHttpClient` singleton compartilhado (`ConnectionPool(5, 5, TimeUnit.MINUTES)`, `retryOnConnectionFailure(true)`, `followRedirects(true)`, `followSslRedirects(true)` e `CustomOkHttpDns`), reutilizando pool e threads entre Live e VOD.
+- **Ajuste de Buffer Ao Vivo sem Impacto em Smart TVs Low-RAM (`LivePlayerConfigHelper.buildLivePlayer`)**:
+  - Ramo normal (`> 1,2 GB` RAM): `minBufferMs = 15000`, `maxBufferMs = 40000`, `bufferForPlaybackMs = 2000`, `bufferForPlaybackAfterRebufferMs = 6000` (mantendo `targetBufferBytes = 25165824` / 25 MB).
+  - Ramo `isLowRam` (`< 1 GB` / `<= 1,12 GB` RAM): mantido estritamente protegido em `targetBufferBytes = 10485760` (10 MB), `minBufferMs = 5000`, `maxBufferMs = 12000`, `bufferForPlaybackMs = 1500` e `bufferForPlaybackAfterRebufferMs = 4000`.
+
+### Alterado
+- Versão incrementada para `7.2.8` (`versionCode = 70208`) exclusivamente em `app/build.gradle.kts`.
+
+### 📊 Métricas de Código
+- **Total**: **63.225 linhas** de código em **1.150 arquivos-fonte** (`972` `.xml` · `25.308` linhas · `176` `.java` · `37.761` linhas · `1` `.kts` · `122` linhas · `1` `.kt` · `34` linhas).
+
+---
+
+## [7.2.7] - 11/12/2026
+
+### Corrigido
+- **Separação definitiva do fluxo OTA Mobile vs Smart TV (`UpdateDialog`, `AndroidManifest`)**:
+  - **Mobile (`!BuildConfig.IS_TV` e não-TV)**: restaurado o encaminhamento para o navegador externo (`Intent.ACTION_VIEW`), mantendo o APK Mobile **sem** `REQUEST_INSTALL_PACKAGES` (apenas `INTERNET`, `ACCESS_NETWORK_STATE`, `WAKE_LOCK` e `POST_NOTIFICATIONS`). Validado em teste real no Android 16 que o `Instalador do pacote` fecha silenciosamente ao tentar instalar via `FileProvider` sem `REQUEST_INSTALL_PACKAGES`.
+  - **Smart TV (`BuildConfig.IS_TV || UiModeManager.UI_MODE_TYPE_TELEVISION || PackageManager.FEATURE_LEANBACK`)**: mantido o download interno com `OkHttpClient` + `ProgressBar` e instalação nativa via `FileProvider` + `REQUEST_INSTALL_PACKAGES` isolado exclusivamente em `app/src/tv/AndroidManifest.xml`.
+
+### Alterado
+- Versão incrementada para `7.2.7` (`versionCode = 70207`) exclusivamente em `app/build.gradle.kts`.
+
+### 📊 Métricas de Código
+- **Total**: **63.191 linhas** de código em **1.150 arquivos-fonte** (`972` `.xml` · `25.308` linhas · `176` `.java` · `37.727` linhas · `1` `.kts` · `122` linhas · `1` `.kt` · `34` linhas).
+
+---
+
+## [7.2.6] - 11/12/2026
+
+### Alterado
+- **Teste de atualização OTA interna no Mobile sem `REQUEST_INSTALL_PACKAGES` (`UpdateDialog`)**:
+  - `UpdateDialog.shouldDownloadInternally(Context)` ajustado para retornar `true` em ambos os flavors (`mobile` e `tv`), mantendo `<uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />` **isolado exclusivamente** em `app/src/tv/AndroidManifest.xml` (Mobile continua apenas com `INTERNET`, `ACCESS_NETWORK_STATE`, `WAKE_LOCK` e `POST_NOTIFICATIONS`).
+  - Versão incrementada para `7.2.6` (`versionCode = 70206`) exclusivamente em `app/build.gradle.kts` para validação de fluxo OTA `7.2.5 → 7.2.6`.
+
+### 📊 Métricas de Código
+- **Total**: **63.175 linhas** de código em **1.150 arquivos-fonte** (`972` `.xml` · `25.309` linhas · `176` `.java` · `37.710` linhas · `1` `.kts` · `122` linhas · `1` `.kt` · `34` linhas).
+
+---
+
+## [7.2.5] - 11/12/2026
+
+### Corrigido
+- **Atualização in-app na Smart TV e instalação externa no Mobile (`UpdateDialog`, `AndroidManifest`, `file_paths.xml`)**:
+  - Na **Smart TV** (`BuildConfig.IS_TV || UiModeManager.UI_MODE_TYPE_TELEVISION || PackageManager.FEATURE_LEANBACK`), clicar em **"ATUALIZAR AGORA"** agora baixa o `.apk` internamente via `OkHttpClient` (seguindo redirects HTTP/HTTPS como `loja.ricardtv.top/go/playmax_tv` → `download.ricardtv.top`), exibe o progresso real em `%` e MB no `ProgressBar` do diálogo e abre automaticamente o instalador nativo via `FileProvider` (`${applicationId}.fileprovider`) com permissão `REQUEST_INSTALL_PACKAGES` isolada exclusivamente em `app/src/tv/AndroidManifest.xml`.
+  - No **Mobile** (`!IS_TV`), mantém o redirecionamento para o navegador externo (`Intent.ACTION_VIEW`), evitando bloqueio de autoinstalação pelo Google Play Protect.
+
+### Alterado
+- Versão incrementada para `7.2.5` (`versionCode = 70205`) exclusivamente em `app/build.gradle.kts`.
+
+### 📊 Métricas de Código
+- **Total**: **63.192 linhas** de código em **1.150 arquivos-fonte** (`972` `.xml` · `25.309` linhas · `176` `.java` · `37.727` linhas · `1` `.kts` · `122` linhas · `1` `.kt` · `34` linhas).
+
+---
+
+## [7.2.4] - 11/12/2026
+
+### Corrigido
+- **Envio de telemetria Aptabase fora do Brasil / via VPN (`AptabaseClient`)**:
+  - Removido `CustomDnsResolver.applyDnsToOkHttp(...)` de `AptabaseClient.getHttpClient()`, que forçava DoH e prioridade IPv6 mesmo quando o dispositivo estava em VPN IPv4 ou fora do Brasil (causando falha silenciosa e envio para `aptabase_offline`). Agora usa `OkHttpClient` padrão (`Dns.SYSTEM`, `12s` timeout).
+  - `AptabaseClient.postJson()` agora registra o código HTTP e trecho do corpo no logcat em caso de erro não-2xx e faz retry automático sem `User-Agent` customizado se receber `HTTP 403` (WAF/Cloudflare).
+
+### Alterado
+- Versão incrementada para `7.2.4` (`versionCode = 70204`) exclusivamente em `app/build.gradle.kts`.
+
+### 📊 Métricas de Código
+- **Total**: **62.987 linhas** de código em **1.148 arquivos-fonte** (`970` `.xml` · `25.289` linhas · `176` `.java` · `37.542` linhas · `1` `.kts` · `122` linhas · `1` `.kt` · `34` linhas).
+
+---
+
+## [7.2.3] - 10/12/2026
+
+### Corrigido
+- **Preservação do nome comercial no `User-Agent` (`LivePlayerConfigHelper.getUserAgent`)**:
+  - Reescrito `getUserAgent(Context)` em Java limpo, removendo o bug de descompilação JADX que sobrescrevia `deviceName` (`"Rikkai A9+"`, `"TCL Smart TV C06"`) com `Build.DEVICE` (`"A9"`, `"C06"`) sempre que `deviceName` já continha `Build.MODEL`.
+  - Agora o `User-Agent` enviado ao CDN Proxy preserva integralmente o nome comercial (`PlayMax-Mobile (Linux; Android (Tablet); Rikkai A9+)` e `PlayMax-SmartTV (Linux; Android TV; TCL Smart TV C06)`).
+
+### Alterado
+- Versão incrementada para `7.2.3` (`versionCode = 70203`) exclusivamente em `app/build.gradle.kts`.
+
+### 📊 Métricas de Código
+- **Total**: **62.959 linhas** de código em **1.148 arquivos-fonte** (`970` `.xml` · `25.289` linhas · `176` `.java` · `37.514` linhas · `1` `.kts` · `122` linhas · `1` `.kt` · `34` linhas).
+
+---
+
+## [7.2.2] - 10/12/2026
+
+### Melhorado
+- **Centralização única de versão no Gradle (`app/build.gradle.kts`)**:
+  - `app_version` e `app_version_build` agora são gerados automaticamente via `resValue` em `defaultConfig` a partir de `appVersionName` e `appVersionCode`, removendo as chaves duplicadas dos 6 arquivos `values*/strings.xml`.
+  - `BuildConfigFlavorTest.kt` atualizado (`versionFollowsSemanticFormat`) para validar o formato semântico dinamicamente sem exigir edição manual a cada release.
+
+### Alterado
+- Versão incrementada para `7.2.2` (`versionCode = 70202`) exclusivamente em `app/build.gradle.kts`.
+
+### 📊 Métricas de Código
+- **Total**: **63.006 linhas** de código em **1.148 arquivos-fonte** (`970` `.xml` · `25.289` linhas · `176` `.java` · `37.561` linhas · `1` `.kts` · `122` linhas · `1` `.kt` · `34` linhas).
+
+---
+
+## [7.2.1] - 10/12/2026
+
+### Melhorado
+- **Identificação de Smart TV TCL (`C06`) no `User-Agent` e Aptabase (`AptabaseClient`)**:
+  - `AptabaseClient.getDeviceName()` agora mapeia `Build.MODEL` `C06` (e variantes `C06*`) para `"TCL Smart TV C06"`, exibindo corretamente a marca **TCL** tanto na telemetria do Aptabase quanto no `User-Agent` (`PlayMax-SmartTV (Linux; Android TV; TCL Smart TV C06)`) enviado ao CDN Proxy.
+
+### Alterado
+- Versão incrementada para `7.2.1` (`versionCode = 70201`) em `app/build.gradle.kts`, `values*/strings.xml` e `BuildConfigFlavorTest.kt` (`versionIs721WithCode70201`).
+
+### 📊 Métricas de Código
+- **Total**: **63.014 linhas** de código em **1.148 arquivos-fonte** (`970` `.xml` · `25.301` linhas · `176` `.java` · `37.561` linhas · `1` `.kts` · `118` linhas · `1` `.kt` · `34` linhas).
+
+---
+
+## [7.2.0] - 10/12/2026
+
+### Corrigido
+- **Último canal selecionado com Agrupamento de Canais ativado (`LiveChannelsActivity`)**:
+  - Em `openPlayer()`, `saveLastChannel` salvava o `streamId` da variante escolhida por `LiveGroupHelper.resolvePlayableStream()` (ex.: stream FHD) em vez do `channel` exibido na lista agrupada — fazendo com que `focusLastOrFirstChannel()` nunca encontrasse o canal ao voltar para a lista.
+  - Agora `saveLastChannel(channel, ...)` salva o item da lista e `focusLastOrFirstChannel()` também confere todas as variantes em `LiveGroupHelper.getVariants(item)`.
+
+### Alterado
+- Versão incrementada para `7.2.0` (`versionCode = 70200`) em `app/build.gradle.kts`, `values*/strings.xml` e `BuildConfigFlavorTest.kt` (`versionIs720WithCode70200`).
+
+### 📊 Métricas de Código
+- **Total**: **63.014 linhas** de código em **1.148 arquivos-fonte** (`970` `.xml` · `25.301` linhas · `176` `.java` · `37.561` linhas · `1` `.kts` · `118` linhas · `1` `.kt` · `34` linhas).
+
+---
+
+## [7.1.9] - 10/12/2026
+
+### Corrigido
+- **Restauração definitiva do último canal selecionado após `restoreInitialCategory` e `doLoadChannelsByCategory` (`LiveChannelsActivity`)**:
+  - `doLoadChannelsByCategory` e o fallback inicial de `loadCategories` agora chamam `focusLastOrFirstChannel(...)` após `channelAdapter.submitList(...)`, evitando que o reload assíncrono da categoria inicial apague o `selectedPosition` e o foco D-Pad que haviam sido definidos antes.
+
+### Alterado
+- Versão incrementada para `7.1.9` (`versionCode = 70109`) em `app/build.gradle.kts`, `values*/strings.xml` e `BuildConfigFlavorTest.kt` (`versionIs719WithCode70109`).
+
+### 📊 Métricas de Código
+- **Total**: **63.014 linhas** de código em **1.148 arquivos-fonte** (`970` `.xml` · `25.301` linhas · `176` `.java` · `37.561` linhas · `1` `.kts` · `118` linhas · `1` `.kt` · `34` linhas).
+
+---
+
+## [7.1.8] - 10/12/2026
+
+### Corrigido
+- **Restauração do último canal selecionado no Mobile e SmartTV (`LiveChannelAdapter` & `LiveChannelsActivity`)**:
+  - Adicionado `LiveChannelAdapter.selectPosition(int)` para destacar visualmente o último canal assistido (`lastStreamId`) após `submitList()`, tanto ao retornar do player (`onResume()`) quanto ao fechar e reabrir o aplicativo no **Mobile** e na **SmartTV**.
+- **Bloqueio de foco inicial na busca e teclado automático (`LiveChannelsActivity` & `AndroidManifest.xml`)**:
+  - Adicionado `android:windowSoftInputMode="stateAlwaysHidden"` na `LiveChannelsActivity` e `etSearch.clearFocus()` + `rvChannels.requestFocus()` na inicialização, impedindo que o foco D-Pad caia no campo de busca ou abra o teclado ao entrar na tela de canais.
+
+### Alterado
+- Versão incrementada para `7.1.8` (`versionCode = 70108`) em `app/build.gradle.kts`, `values*/strings.xml` e `BuildConfigFlavorTest.kt` (`versionIs718WithCode70108`).
+
+### 📊 Métricas de Código
+- **Total**: **63.012 linhas** de código em **1.148 arquivos-fonte** (`970` `.xml` · `25.301` linhas · `176` `.java` · `37.559` linhas · `1` `.kts` · `118` linhas · `1` `.kt` · `34` linhas).
+
+---
+
+## [7.1.7] - 10/12/2026
+
+### Corrigido
+- **Crash `NullPointerException` em `SessionManager.setDeviceId()` na `SplashActivity`**:
+  - `SplashActivity.ensureSessionFromGuim()` passava `str2` (`deviceIdShort`) potencialmente `null` para `SessionManager.setDeviceId()`, disparando `Intrinsics.checkNotNullParameter(value, "value")` logo após a autenticação Xtream bem-sucedida.
+  - `SessionManager.setDeviceId()` agora aceita `null` com fallback para `""` e `SplashActivity` preenche automaticamente com `gerenciaRepo.getCurrentMac()` quando `str2` for nulo ou vazio.
+
+### Alterado
+- Versão incrementada para `7.1.7` (`versionCode = 70107`) em `app/build.gradle.kts`, `values*/strings.xml` e `BuildConfigFlavorTest.kt` (`versionIs717WithCode70107`).
+
+### 📊 Métricas de Código
+- **Total**: **62.988 linhas** de código em **1.148 arquivos-fonte** (`970` `.xml` · `25.300` linhas · `176` `.java` · `37.536` linhas · `1` `.kts` · `118` linhas · `1` `.kt` · `34` linhas).
+
+---
+
+## [7.1.6] - 10/12/2026
+
+### Corrigido
+- **Loop infinito `SplashActivity ↔ LoginActivity` por `NullPointerException` em `GerenciaAppRepository.getDeviceIdShort()`**:
+  - `getDeviceIdShort(String deviceId)` possuía `Intrinsics.checkNotNullParameter(deviceId, "deviceId")` herdado da descompilação JADX, disparando `NullPointerException` quando chamado com `null` na `SplashActivity.ensureSessionFromGuim`.
+  - Agora retorna `deviceId != null ? deviceId : ""`, permitindo que `checkLicense` faça o fallback normal para `upperCase` (MAC) e conclua a autenticação Xtream abrindo a `HomeActivity` no Tablet `A9+` e na SmartTV.
+
+### Alterado
+- Versão incrementada para `7.1.6` (`versionCode = 70106`) em `app/build.gradle.kts`, `values*/strings.xml` e `BuildConfigFlavorTest.kt` (`versionIs716WithCode70106`).
+
+### 📊 Métricas de Código
+- **Total**: **62.984 linhas** de código em **1.148 arquivos-fonte** (`970` `.xml` · `25.300` linhas · `176` `.java` · `37.532` linhas · `1` `.kts` · `118` linhas · `1` `.kt` · `34` linhas).
+
+---
+
+## [7.1.5] - 10/12/2026
+
+### Corrigido
+- **Parsing direto de JSON em `GerenciaAppRepository.checkLicense()` (`/api/v2/auth`)**:
+  - `checkLicense()` passou a suportar diretamente o JSON retornado pelo **Painel Unificado** (`mac_registered`, `authenticated`, `urls`, `success`) quando não há envelope criptografado `"data"`, mantendo retrocompatibilidade com `MacEncoder.decodeResponse(...)` e tratando `JSONException` sem crash.
+  - Elimina o falso bloqueio `"MAC ainda não liberado. Solicite ao revendedor no painel."` mesmo quando o servidor já havia registrado `Decisão: Liberado`.
+- **Eliminação de sessões UUID `Anônimo (1 eventos · 0s)` no Aptabase (`AptabaseClient`)**:
+  - Removido `this.fallbackSessionId = UUID.randomUUID().toString()` no construtor de `AptabaseClient`, permitindo que `getSessionId()` leia e persista `stable_session_id` em `aptabase_prefs`.
+  - `AptabaseClient.track(...)` agora não dispara eventos sem usuário identificado (`currentUsername` vazio), evitando que `"Abertura do Aplicativo"` (disparado em `WebPlayerApplication.onCreate()` antes do login) gere sessões anônimas avulsas no painel Aptabase.
+  - `reportError(...)` também bloqueia `"Abertura do Aplicativo"` / `"Aplicativo Iniciado"` sem usuário e `sendErrorSync(...)` passa a reutilizar `getSessionId()`.
+
+### Alterado
+- Versão incrementada para `7.1.5` (`versionCode = 70105`) em `app/build.gradle.kts`, `values*/strings.xml` e `BuildConfigFlavorTest.kt` (`versionIs715WithCode70105`).
+
+### 📊 Métricas de Código
+- **Total**: **62.985 linhas** de código em **1.148 arquivos-fonte** (`970` `.xml` · `25.300` linhas · `176` `.java` · `37.533` linhas · `1` `.kts` · `118` linhas · `1` `.kt` · `34` linhas).
+
+---
+
+## [7.1.4] - 10/12/2026
+
+### Corrigido
+- **Loop infinito em `getHardwareMacAddress()` (`GerenciaAppRepository`)**:
+  - Reescrito `getHardwareMacAddress()` em Java limpo, eliminando o `while (true)` gerado pela descompilação JADX que travava indefinidamente na `SplashActivity` em aparelhos Android 10 / MediaTek (como o Tablet `Rikkai A9+`).
+- **Crash `ClassCastException` na inicialização (`SplashActivity`)**:
+  - Protegido o retorno de `IptvRepository.authenticate(...)` (`Result<XtreamAuthResponse>`) com verificação `instanceof XtreamAuthResponse` antes do cast em `ensureSessionFromGuim`, eliminando o crash `T2.k$b cannot be cast to XtreamAuthResponse` observado na SmartTV.
+- **Troca instantânea entre Todos / Favoritos / Histórico (`VodBrowserActivity` & `SeriesBrowserActivity`)**:
+  - Substituídos `CloudSyncManager.syncFavoritesBlocking` e `syncProgressBlocking` por `syncFavorites` e `syncProgress` assíncronos em background, eliminando o spinner de espera de rede a cada clique em Favoritos/Histórico.
+- **Aptabase com Stack Trace completo e redução de sessões `Anônimo` (`AptabaseClient`)**:
+  - `reportError` agora captura automaticamente `Thread.currentThread().getStackTrace()` (destacando `Origem: Classe.método(Arquivo:linha)`) e metadados completos (`Nome Comercial`, `Android (SDK)`, `Versão App`, `Origem`) quando `stack` for nulo ou vazio.
+  - `getSessionId()` agora persiste `stable_session_id` em `aptabase_prefs` e o evento `"Aplicativo Iniciado"` só é enviado após haver usuário identificado (`currentUsername`).
+
+### Alterado
+- Versão incrementada para `7.1.4` (`versionCode = 70104`) em `app/build.gradle.kts`, `values*/strings.xml` e `BuildConfigFlavorTest.kt` (`versionIs714WithCode70104`).
+
+### 📊 Métricas de Código
+- **Total**: **62.976 linhas** de código em **1.148 arquivos-fonte** (`970` `.xml` · `25.300` linhas · `176` `.java` · `37.524` linhas · `1` `.kts` · `118` linhas · `1` `.kt` · `34` linhas).
+
+---
+
+## [7.1.3] - 10/12/2026
+
+### Corrigido
+- **Abertura instantânea do Histórico sem travar no spinner (`CloudSyncManager`)**:
+  - Movido o upload de itens pendentes de `vod_progress` para uma thread assíncrona em background dentro de `AnonymousClass2.run()`, evitando bloquear `syncProgressBlocking()` durante a abertura da categoria **Histórico** em `VodBrowserActivity` e `SeriesBrowserActivity`.
+- **Versão dinâmica via `BuildConfig` em todo o aplicativo**:
+  - `DeviceMetadataHelper.java`, `HeartbeatManager.java` e `AptabaseClient.java` agora leem `BuildConfig.VERSION_NAME` e `BuildConfig.VERSION_CODE` dinamicamente em vez de strings fixas (`7.0.9` / `70009`).
+  - Atualizados todos os 6 `values*/strings.xml` (`app_version` e `app_version_build`) para `v7.1.3 (Build 70103)`, corrigindo a exibição desatualizada em *Configurações → Conta*.
+
+### Alterado
+- Versão incrementada para `7.1.3` (`versionCode = 70103`) em `app/build.gradle.kts` e `BuildConfigFlavorTest.kt` (`versionIs713WithCode70103`).
+
+### 📊 Métricas de Código
+- **Total**: **63.019 linhas** de código em **1.148 arquivos-fonte** (`970` `.xml` · `25.300` linhas · `176` `.java` · `37.567` linhas · `1` `.kts` · `118` linhas · `1` `.kt` · `34` linhas).
+
+---
+
+## [7.1.2] - 10/12/2026
+
+### Corrigido
+- **Sincronização 100% do Histórico local com a API v2 (`CloudSyncManager`)**:
+  - `syncProgress` (`AnonymousClass2`) agora aceita qualquer `Number` (`Long`/`Integer`) com `pos >= 0` (incluindo itens iniciados ou finalizados em `0ms`) além de chaves `series_<id>_last_key`, elevando o total sincronizado na API `/api/v2/progress` de `12` para **`58` itens** no dispositivo real `SM_A536E`.
+- **Abertura imediata do Histórico sem depender de `onResume` (`VodBrowserActivity` & `SeriesBrowserActivity`)**:
+  - Adicionado `cancelCurrentContentJob()` para cancelar cargas anteriores ao trocar de categoria e exibido `progressLoading` durante `doLoadByCategory()`, `loadFavorites()` e `loadHistory()`, eliminando a necessidade de desligar e ligar a tela para renderizar o Histórico.
+
+### Alterado
+- Versão incrementada para `7.1.2` (`versionCode = 70102`) em `app/build.gradle.kts` e `BuildConfigFlavorTest.kt` (`versionIs712WithCode70102`).
+
+### 📊 Métricas de Código
+- **Total**: **63.009 linhas** de código em **1.148 arquivos-fonte** (`970` `.xml` · `25.300` linhas · `176` `.java` · `37.557` linhas · `1` `.kts` · `118` linhas · `1` `.kt` · `34` linhas).
+
+---
+
+## [7.1.1] - 10/12/2026
+
+### Corrigido
+- **Sincronização bidirecional não destrutiva no `CloudSyncManager` (Merge + Upload em lote para API v2)**:
+  - Removida a sobrescrita cega de `vod_favorites` / `live_channel_state` e removido `editorEdit.clear()` de `vod_progress` na sincronização com `https://painel.ricardtv.top/api/v2/favorites` e `/api/v2/progress`.
+  - Adicionados `postJsonSync(...)` e `appendMissingFavorites(...)`: antes de gravar localmente, o app identifica todos os favoritos e históricos locais ausentes na nuvem e realiza o **upload em lote (`POST /api/v2/favorites` com array `favorites`)** e upload individual de progressos locais pendentes (`POST /api/v2/progress`), aplicando união (merge) entre nuvem e aparelho sem perda de dados.
+  - Validado em dispositivo real (`SM_A536E`) via ADB com recuperação e envio automático de **516 favoritos** (`304` filmes + `214` séries + `1` canal) e **`12` itens de progresso** para a API do Painel Unificado.
+
+### Alterado
+- Versão incrementada para `7.1.1` (`versionCode = 70101`) em `app/build.gradle.kts` e `BuildConfigFlavorTest.kt` (`versionIs711WithCode70101`).
+
+### 📊 Métricas de Código
+- **Total**: **62.960 linhas** de código em **1.148 arquivos-fonte** (`970` `.xml` · `25.300` linhas · `176` `.java` · `37.508` linhas · `1` `.kts` · `118` linhas · `1` `.kt` · `34` linhas).
+
+---
+
+## [7.1.0] - 10/12/2026
+
+### Corrigido
+- **Separação estrita do cabeçalho `User-Agent` por flavor (`PlayMax-SmartTV` vs `PlayMax-Mobile`)**:
+  - `LivePlayerConfigHelper.getUserAgent(Context)`: substituído o prefixo fixo `"PlayMax-Mobile"` por `BuildConfig.IS_TV ? "PlayMax-SmartTV" : "PlayMax-Mobile"`, garantindo que streams `.m3u8`, segmentos `.ts`, VOD (`VodPlayerActivity`), banners (`BannerAdapter`), sincronização de perfis (`GuimProfileSync`) e chamadas Retrofit/OkHttp do Painel (`ApiClient`) enviem exatamente `PlayMax-SmartTV (Linux; Android TV; <Dispositivo>)` na SmartTV e `PlayMax-Mobile (...)` no Mobile, sem misturar identificadores no CDN Proxy.
+  - `ApiClient.USER_AGENT`: atualizado de constante fixa `"PlayMax-Mobile"` para `BuildConfig.IS_TV ? "PlayMax-SmartTV" : "PlayMax-Mobile"`.
+  - `AptabaseClient.postJson`: atualizado para enviar `"PlayMax-SmartTV/<versão> ..."` no flavor `tv` e `"PlayMax-Mobile/<versão> ..."` no flavor `mobile`.
+
+### Adicionado
+- Teste unitário `userAgentPrefixMatchesPlatformFlag()` em `BuildConfigFlavorTest.kt` validando `ApiClient.USER_AGENT` para os flavors `mobile` e `tv`.
+
+### Alterado
+- Versão incrementada para `7.1.0` (`versionCode = 70100`) em `app/build.gradle.kts` e `BuildConfigFlavorTest.kt` (`versionIs710WithCode70100`).
+
+### 📊 Métricas de Código
+- **Total**: **62.840 linhas** de código em **1.148 arquivos-fonte** (`970` `.xml` · `25.300` linhas · `176` `.java` · `37.388` linhas · `1` `.kts` · `118` linhas · `1` `.kt` · `34` linhas).
+
+---
+
 ## [7.0.9] - 10/12/2026
 
 ### Corrigido

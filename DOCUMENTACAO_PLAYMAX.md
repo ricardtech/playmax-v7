@@ -1,6 +1,6 @@
-# Blueprint Técnico & Documentação Completa — Play Max v7.0.9 (Mobile & Smart TV)
+# Blueprint Técnico & Documentação Completa — Play Max v7.2.8 (Mobile & Smart TV)
 
-> **Propósito deste documento:** Servir como **manual técnico autossuficiente (Blueprint de Engenharia)** para que qualquer engenheiro ou IA (ChatGPT, Claude, OpenRouter, Antigravity) consiga **recriar, manter, depurar ou migrar novos aplicativos Android Mobile e Smart TV** usando exatamente a mesma arquitetura, contratos, regras de negócio e proteções do **Play Max v7.0.9**.
+> **Propósito deste documento:** Servir como **manual técnico autossuficiente (Blueprint de Engenharia)** para que qualquer engenheiro ou IA (ChatGPT, Claude, OpenRouter, Antigravity) consiga **recriar, manter, depurar ou migrar novos aplicativos Android Mobile e Smart TV** usando exatamente a mesma arquitetura, contratos, regras de negócio e proteções do **Play Max v7.2.8**.
 
 ---
 
@@ -10,13 +10,15 @@ O `PlayMax_v7` consolida dois aplicativos nativos em um único repositório Grad
 - **Mobile**: `com.ricardtech.playmax` (`Play Max`)
 - **Smart TV / TV Box**: `com.ricardtech.playmaxtv` (`Play Max - SmartTV`)
 
-### Métricas Reais (`v7.0.9` / `Build 70009`)
-- **Total**: **62.848 linhas** de código em **1.150 arquivos-fonte**:
-  - `970` `.xml` (`25.300` linhas)
-  - `176` `.java` (`37.383` linhas)
-  - `3` `.kts` (`138` linhas)
-  - `1` `.kt` (`27` linhas)
+### Métricas Reais (`v7.2.8` / `Build 70208`)
+- **Total**: **63.225 linhas** de código em **1.150 arquivos-fonte**:
+  - `972` `.xml` (`25.308` linhas)
+  - `176` `.java` (`37.761` linhas)
+  - `1` `.kts` (`122` linhas)
+  - `1` `.kt` (`34` linhas)
 - **Activities (`17`)**: `SplashActivity`, `LoginActivity`, `ProfileSelectorActivity`, `HomeActivity`, `LiveChannelsActivity`, `LivePlayerActivity`, `VodBrowserActivity`, `VodDetailsActivity`, `VodPlayerActivity`, `SeriesBrowserActivity`, `EpisodeActivity`, `SearchActivity`, `SettingsActivity`, `ExpiredActivity`, `GameLinkActivity`, `MultiDnsActivity`, `ChatbotActivity`.
+
+- **Identificação estrita de `User-Agent` por Flavor (`BuildConfig.IS_TV`)**: `LivePlayerConfigHelper.getUserAgent(Context)`, `ApiClient.USER_AGENT` e `AptabaseClient.postJson` utilizam obrigatoriamente o prefixo `PlayMax-SmartTV` no flavor `tv` e `PlayMax-Mobile` no flavor `mobile` em todas as requisições (`.m3u8`, `.ts`, VOD, API do Painel, banners e telemetria), evitando classificação incorreta no CDN Proxy.
 
 ### Toolchain & SDK (`app/build.gradle.kts` & `gradle.properties`)
 - **Gradle `8.14.1` + AGP `8.8.2` + Kotlin `2.0.0` + OpenJDK 21 Headless** *(evite Gradle 9.x/AGP 9.x que travam no `D8/R8` em ambientes com pouca RAM)*.
@@ -151,6 +153,11 @@ Tanto no `LivePlayerActivity` quanto no `VodPlayerActivity`, o `PlayerStatsHelpe
    - `PlayerStatsHelper.startBitrateMonitor(textView)`: monitora `TrafficStats` (`getNetworkRxBytes()`) a cada `1000ms` na UI e exibe a taxa instantânea (`⚡ X.X Mbps`).
    - `PlayerStatsHelper.stopBitrateMonitor()`: chamado obrigatoriamente em `onDestroy`/`onPause` para evitar vazamento de `Handler`/memória.
 3. **Troca de Qualidade no Player**: `LiveQualityDialog` permite trocar entre fontes agrupadas (`SD`/`HD`/`FHD`) sem sair do canal.
+4. **Motor HTTP & Buffer de Streaming (`LivePlayerConfigHelper` + `VodPlayerActivity` — `v7.2.8`)**:
+   - `LivePlayerConfigHelper.createStreamingDataSourceFactory(Context, int connectTimeoutMs, int readTimeoutMs)` centraliza um `OkHttpClient` singleton compartilhado (`ConnectionPool(5, 5, TimeUnit.MINUTES)`, `retryOnConnectionFailure(true)`, `followRedirects(true)`, `followSslRedirects(true)` e `CustomOkHttpDns`), retornando `OkHttpDataSource.Factory` com o `User-Agent` específico do flavor (`PlayMax-Mobile` ou `PlayMax-SmartTV`).
+   - `LivePlayerConfigHelper.buildLivePlayer(Context)` usa `DefaultLoadControl` com proteção de memória por dispositivo:
+     - **Low-RAM (`isLowRam(context) == true`, `< 1 GB` / `<= 1,12 GB`)**: `minBufferMs = 5000`, `maxBufferMs = 12000`, `bufferForPlaybackMs = 1500`, `bufferForPlaybackAfterRebufferMs = 4000`, `targetBufferBytes = 10485760` (`10 MB`).
+     - **Normal (`> 1,2 GB` RAM)**: `minBufferMs = 15000`, `maxBufferMs = 40000`, `bufferForPlaybackMs = 2000`, `bufferForPlaybackAfterRebufferMs = 6000`, `targetBufferBytes = 25165824` (`25 MB`).
 
 ---
 
@@ -278,7 +285,7 @@ Para que qualquer aplicativo da família (Play Max, IBO One, YouTivi, etc.) comp
 
 ### 11.2. Heartbeat de Sessão & Dispositivo Online (`HeartbeatManager.java`, `PlayerHeartbeatHelper.java` & `WebPlayerApplication.java`)
 - **Rotas:**
-  - `GET https://painel.ricardtv.top/api.php?action=heartbeat&...&app_name=Play+Max&version_code=70009`
+  - `GET https://painel.ricardtv.top/api.php?action=heartbeat&...&app_name=Play+Max&version_code=<BuildConfig.VERSION_CODE>`
   - Fallback automático: `GET https://painel.ricardtv.top/api/v2/heartbeat?action=heartbeat&...` (enviado com `CustomDnsResolver` a cada `15s`).
 - **O que envia:** `device_id` / MAC, usuário ativo, `app_name`, `version_code`, status de reprodução (`now_playing` — canal/filme/série atual).
 - **Onde implementar no APK:**
@@ -302,6 +309,155 @@ Permite que o usuário comece um filme/série no Celular e continue do **segundo
 
 > **Dica de implementação para novos APKs (ou pós-`jadx`):**
 > 1. Sempre disparar `CloudSyncManager.syncAll(this)` em `HomeActivity.onCreate()` e `onResume()` das telas de catálogo (`VodBrowserActivity`, `SeriesBrowserActivity`, `LiveChannelsActivity`).
-> 2. Antes de carregar as abas **Favoritos** ou **Histórico**, chamar `CloudSyncManager.syncFavoritesBlocking(context)` / `CloudSyncManager.syncProgressBlocking(context)` em `Dispatchers.IO` para garantir que itens salvos em outro aparelho apareçam imediatamente.
+> 2. Ao carregar as abas **Favoritos** ou **Histórico**, disparar `CloudSyncManager.syncFavorites(context)` / `CloudSyncManager.syncProgress(context)` de forma assíncrona em background (sem bloquear a UI com spinner de rede a cada troca de aba).
 > 3. No `VodPlayerActivity` (ao pausar, sair ou periodicamente durante a reprodução), sempre passar por `WatchProgressHelper.saveProgress(...)`, que persiste localmente e envia o `POST /api/v2/progress` em thread separada sem travar a UI.
+
+---
+
+## 12. Registro Completo de Correções Críticas & Armadilhas Pós-JADX (`v7.1.3` → `v7.2.3`)
+
+> **Use esta seção como checklist de diagnóstico rápido** antes de investigar qualquer regressão no `PlayMax_v7` ou ao migrar outro aplicativo da família (`IBO One`, `YouTivi`, etc.) a partir de código descompilado por JADX.
+
+### 12.1. Autenticação do Painel Unificado (`/api/v2/auth`) e Inicialização (`SplashActivity`)
+| Sintoma | Causa Raiz | Correção Definitiva & Arquivo |
+| :--- | :--- | :--- |
+| App exibe **`"MAC ainda não liberado"`** mesmo com o Painel Rust logando **`Decisão: Liberado`** | O backend Rust (`/api/v2/auth`) retorna **JSON direto** (`mac_registered`, `authenticated`, `urls`, `success`) sem o envelope `"data"` criptografado do antigo `guim.php`. `checkLicense()` só lia `optString("data")` e retornava `LicenseStatus(false, ...)`. | [GerenciaAppRepository.java](file:///home/alaxricard/Documentos/APK/PlayMax_v7/app/src/main/java/com/studio/gpcpro/iptv/data/GerenciaAppRepository.java#L458-L473): suporta JSON direto **e** envelope `"data"` via `MacEncoder.decodeResponse()`, tratando `JSONException` sem crash. |
+| **App trava infinito na logo (Splash)** em Android 10 / MediaTek (ex.: `Rikkai A9+`) | O JADX gerou um `while (true)` infinito em `getHardwareMacAddress()`. | [GerenciaAppRepository.java](file:///home/alaxricard/Documentos/APK/PlayMax_v7/app/src/main/java/com/studio/gpcpro/iptv/data/GerenciaAppRepository.java): reescrito com iteração Java limpa sobre `NetworkInterface`. |
+| **Crash `ClassCastException`** na SmartTV ao falhar/expirar resposta Xtream | Cast direto `(XtreamAuthResponse) objWithContext2` quebrava quando `IptvRepository.authenticate()` retornava `kotlin.Result.Failure` (`T2.k$b`). | [SplashActivity.java](file:///home/alaxricard/Documentos/APK/PlayMax_v7/app/src/main/java/com/studio/gpcpro/iptv/ui/splash/SplashActivity.java): verificado `instanceof XtreamAuthResponse` antes do cast. |
+| **Loop infinito `SplashActivity ↔ LoginActivity`** | `SplashActivity.ensureSessionFromGuim()` chamava `getDeviceIdShort(null)`, que tinha `Intrinsics.checkNotNullParameter` e lançava `NullPointerException`, retornando `ok=false` para a `LoginActivity` (que via `isActive=true` e reabria a Splash). | [GerenciaAppRepository.java](file:///home/alaxricard/Documentos/APK/PlayMax_v7/app/src/main/java/com/studio/gpcpro/iptv/data/GerenciaAppRepository.java#L187-L189): `getDeviceIdShort` aceita `null` retornando `""`. |
+| **Crash fatal `SessionManager.setDeviceId, parameter value`** após autenticar | `SplashActivity.ensureSessionFromGuim()` passava `str2` (`deviceIdShort`) nulo para `SessionManager.setDeviceId(value)` com `checkNotNullParameter`. | [SessionManager.java](file:///home/alaxricard/Documentos/APK/PlayMax_v7/app/src/main/java/com/studio/gpcpro/iptv/data/SessionManager.java#L116-L118) e [SplashActivity.java](file:///home/alaxricard/Documentos/APK/PlayMax_v7/app/src/main/java/com/studio/gpcpro/iptv/ui/splash/SplashActivity.java#L411-L416): fallback seguro para `gerenciaRepo.getCurrentMac()` e `""`. |
+
+### 12.2. Canais Ao Vivo — Último Canal Selecionado, Agrupamento & Busca/Teclado
+| Sintoma | Causa Raiz | Correção Definitiva & Arquivo |
+| :--- | :--- | :--- |
+| **Último canal não fica selecionado** ao voltar do player ou reabrir o app (Mobile e TV) | 1. `LiveChannelAdapter.submitList()` zerava `selectedPosition = -1`.<br>2. `CategoryCountHelper.restoreInitialCategory()` disparava `doLoadChannelsByCategory()` que chamava `submitList()` **sem** chamar `focusLastOrFirstChannel()`.<br>3. Com **Agrupamento de Canais** ativo, `openPlayer()` chamava `saveLastChannel(liveStreamResolvePlayableStream, ...)` (salvando o `streamId` da variante FHD em vez do `channel` exibido na lista agrupada). | [LiveChannelAdapter.java](file:///home/alaxricard/Documentos/APK/PlayMax_v7/app/src/main/java/com/studio/gpcpro/iptv/ui/live/adapter/LiveChannelAdapter.java#L59-L73) (`selectPosition`) + [LiveChannelsActivity.java](file:///home/alaxricard/Documentos/APK/PlayMax_v7/app/src/main/java/com/studio/gpcpro/iptv/ui/live/LiveChannelsActivity.java): chamar `focusLastOrFirstChannel()` em `doLoadChannelsByCategory` e no fallback de `loadCategories`, e salvar `saveLastChannel(channel, strBuildStreamUrl)` (item da lista). |
+| **Foco cai no campo de busca (`etSearch`) ou abre teclado** ao abrir Canais na TV | `LiveChannelsActivity` abria com `etSearch` recebendo o primeiro foco disponível antes do carregamento da lista. | [AndroidManifest.xml](file:///home/alaxricard/Documentos/APK/PlayMax_v7/app/src/main/AndroidManifest.xml#L82-L87) (`windowSoftInputMode="stateAlwaysHidden"`) + [LiveChannelsActivity.java](file:///home/alaxricard/Documentos/APK/PlayMax_v7/app/src/main/java/com/studio/gpcpro/iptv/ui/live/LiveChannelsActivity.java#L332-L335) (`etSearch.clearFocus()`, `rvChannels.requestFocus()`). |
+
+### 12.3. Telemetria Aptabase & `User-Agent` (CDN Proxy)
+| Sintoma | Causa Raiz | Correção Definitiva & Arquivo |
+| :--- | :--- | :--- |
+| **Sessões `Anônimo (UUID · 1 eventos · 0s)`** poluindo `Atividade` e `Usuários e Sessões` | 1. O construtor de `AptabaseClient` definia `this.fallbackSessionId = UUID.randomUUID().toString()`, anulando a leitura de `stable_session_id` em `getSessionId()`.<br>2. `WebPlayerApplication.onCreate()` enviava `"Abertura do Aplicativo"` antes do login, mas `AptabaseClient` só filtrava `"Aplicativo Iniciado"`. | [AptabaseClient.java](file:///home/alaxricard/Documentos/APK/PlayMax_v7/app/src/main/java/com/studio/gpcpro/telemetry/AptabaseClient.java): `fallbackSessionId = null` no construtor, `track()` bloqueia envios enquanto `currentUsername.isEmpty()`, `reportError()` bloqueia aberturas pré-login e `sendErrorSync()` reutiliza `getSessionId()`. |
+| **Erros sem Stack Trace** no painel Aptabase | Chamadas tratadas como `"Diagnóstico de Rede"` passavam `null` em `stack`. | [AptabaseClient.java](file:///home/alaxricard/Documentos/APK/PlayMax_v7/app/src/main/java/com/studio/gpcpro/telemetry/AptabaseClient.java): captura automática de `Thread.currentThread().getStackTrace()` com `Origem: Classe.método(Arquivo:linha)` + metadados completos. |
+| **Aptabase não registra fora do Brasil / via VPN** | `AptabaseClient.getHttpClient()` usava `CustomDnsResolver.applyDnsToOkHttp()` (forçando DoH + IPv6 mesmo em VPN IPv4/redes fora do Brasil) e `postJson()` silenciava respostas não-2xx sem fallback. | [AptabaseClient.java](file:///home/alaxricard/Documentos/APK/PlayMax_v7/app/src/main/java/com/studio/gpcpro/telemetry/AptabaseClient.java#L311-L395): `OkHttpClient` padrão (`Dns.SYSTEM`, `12s` timeout), log de status HTTP não-2xx e retry automático sem `User-Agent` customizado em `HTTP 403`. |
+| **`User-Agent` cortado no CDN Proxy** (`A9` em vez de `Rikkai A9+`; `C06` em vez de `TCL Smart TV C06`) | 1. Bloco JADX invertido em `LivePlayerConfigHelper.getUserAgent()` sobrescrevia `deviceName` com `Build.DEVICE` quando `deviceName` já continha `Build.MODEL`.<br>2. `C06` não estava mapeado para TCL em `AptabaseClient.getDeviceName()`. | [AptabaseClient.java](file:///home/alaxricard/Documentos/APK/PlayMax_v7/app/src/main/java/com/studio/gpcpro/telemetry/AptabaseClient.java#L133-L138) (`C06*` → `TCL Smart TV C06`) + [LivePlayerConfigHelper.java](file:///home/alaxricard/Documentos/APK/PlayMax_v7/app/src/main/java/com/studio/gpcpro/iptv/utils/LivePlayerConfigHelper.java#L57-L69) reescrito em Java limpo. |
+
+### 12.4. Performance de Catálogo & Centralização de Versão
+- **Favoritos / Histórico instantâneos**: `VodBrowserActivity$loadFavorites$1$allVods$1.java`, `VodBrowserActivity$loadHistory$1$allVods$1.java`, `SeriesBrowserActivity$loadFavorites$1$allSeries$1.java` e `SeriesBrowserActivity$loadHistory$1$allSeries$1.java` utilizam `CloudSyncManager.syncFavorites(...)` / `syncProgress(...)` assíncronos em background (sem `*Blocking` na UI).
+- **Versionamento centralizado em 1 único arquivo**: `appVersionCode` e `appVersionName` ficam definidos exclusivamente em [app/build.gradle.kts](file:///home/alaxricard/Documentos/APK/PlayMax_v7/app/build.gradle.kts#L13-L18), que gera `@string/app_version` e `@string/app_version_build` via `resValue` (removidos dos 6 `values*/strings.xml`), enquanto `AptabaseClient`, `HeartbeatManager` e `DeviceMetadataHelper` leem `BuildConfig.VERSION_NAME` / `BuildConfig.VERSION_CODE` dinamicamente.
+
+### 12.5. Telemetria Aptabase fora do Brasil / via VPN & Cloudflare WAF (`v7.2.4`)
+- **Causa raiz identificada**: `AptabaseClient.getHttpClient()` aplicava `CustomDnsResolver.applyDnsToOkHttp(...)` (DoH + prioridade IPv6 com timeout reduzido), causando falha silenciosa de conexão em redes IPv4/VPN ou fora do Brasil e jogando os eventos para a fila offline `aptabase_offline`. Em paralelo, o WAF da Cloudflare em `ricardtech.top` aplicava `managed_challenge` para tráfego fora do Brasil.
+- **Correção no APK (`AptabaseClient.java`)**:
+  - `getHttpClient()` passou a usar `OkHttpClient` com `Dns.SYSTEM` e timeouts de `12s` (`connect`/`read`/`write`).
+  - `postJson()` registra o código HTTP e trecho do corpo no logcat quando recebe resposta não-2xx e executa **retry automático sem `User-Agent` customizado** ao receber `HTTP 403`.
+- **Correção na Cloudflare**: exclusão explícita de `telemetry.ricardtech.top/api/v0/event` e `/api/v0/error` da regra de `managed_challenge` para acessos internacionais.
+
+### 12.6. Atualização OTA In-App na Smart TV vs Navegador Externo no Mobile (`v7.2.5`)
+- **Problema anterior**: `UpdateDialog.java` fechava o diálogo e disparava sempre `Intent(Intent.ACTION_VIEW, Uri.parse(downloadUrl))` ao clicar em **"ATUALIZAR AGORA"**, impedindo a atualização em Smart TVs e TV Boxes que não possuem navegador web instalado (apesar de o diálogo já possuir `ProgressBar` e `TextView` ocultos).
+- **Fluxo corrigido em `UpdateDialog.java` (`shouldDownloadInternally`)**:
+  - **Smart TV (`BuildConfig.IS_TV || UiModeManager.UI_MODE_TYPE_TELEVISION || PackageManager.FEATURE_LEANBACK`)**:
+    1. Ao clicar em **"ATUALIZAR AGORA"**, bloqueia duplo clique com `AtomicBoolean`, exibe `linearLayout2` com `ProgressBar` + status (`"Conectando ao servidor..."`) e altera o botão para `"BAIXANDO..."`.
+    2. `downloadAndInstallApk(...)` executa em thread dedicada (`PlayMax-ApkUpdater`) usando `OkHttpClient` com `followRedirects(true)`, `followSslRedirects(true)`, `connectTimeout(20s)` e `readTimeout(90s)`, seguindo automaticamente redirects como `https://loja.ricardtv.top/go/playmax_tv` → `https://download.ricardtv.top/Play%20Max/SmartTV_v7.x.apk`.
+    3. Valida que o `Content-Type` não seja `text/html`, grava o binário em `getCacheDir()/updates/playmax_update.apk` e atualiza o `ProgressBar` em `%` e MB baixados na thread principal.
+    4. Ao concluir, `installApkFile(...)` gera uma URI `content://` via `FileProvider.getUriForFile(activity, activity.getPackageName() + ".fileprovider", apkFile)` (configurado em `app/src/main/res/xml/file_paths.xml`, `AndroidManifest.xml` com `${applicationId}.fileprovider` e `<uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />` **isolado exclusivamente** em `app/src/tv/AndroidManifest.xml` — nunca no flavor `mobile`) e dispara `Intent.ACTION_VIEW` (`application/vnd.android.package-archive`, `FLAG_GRANT_READ_URI_PERMISSION | FLAG_ACTIVITY_NEW_TASK`) para abrir o instalador nativo do Android TV.
+    5. Em caso de erro de rede, exibe a mensagem no diálogo e restaura o botão para `"TENTAR NOVAMENTE"` sem fechar o `UpdateDialog`.
+  - **Mobile (`v7.2.7` — decisão definitiva após teste OTA em Android 16)**: no teste real da `v7.2.6` sem `REQUEST_INSTALL_PACKAGES`, o download interno completou (`100%`), porém o `Instalador do pacote` do Android fechou silenciosamente ao tentar abrir o `.apk` via `FileProvider` porque o Android 8+ exige `REQUEST_INSTALL_PACKAGES` para instalação in-app. Como no Mobile `REQUEST_INSTALL_PACKAGES` agrava o bloqueio do Google Play Protect, o fluxo definitivo do flavor `mobile` em `UpdateDialog.shouldDownloadInternally(...)` (`false`) encaminha para o navegador externo (`Intent.ACTION_VIEW`), mantendo o manifest Mobile apenas com `INTERNET`, `ACCESS_NETWORK_STATE`, `WAKE_LOCK` e `POST_NOTIFICATIONS`., evitando que o **Google Play Protect** bloqueie a autoinstalação direta iniciada pelo próprio APK.
+
+### 12.7. Migração do Player HLS/VOD para `OkHttpDataSource` & Buffer Anti-Travamento (`v7.2.8`)
+- **Causa raiz identificada**:
+  - `LivePlayerConfigHelper.buildLivePlayer(Context)` (`15000/30000 ms`) e `VodPlayerActivity.setupPlayer()` (`30000/30000 ms`) instanciavam `DefaultHttpDataSource.Factory` (`HttpURLConnection` nativo), ignorando o `media3-datasource-okhttp:1.5.1` já declarado no `app/build.gradle.kts`, sem `ConnectionPool` compartilhado e sem `CustomOkHttpDns` (DoH). Em playlists `.m3u8` com renovação contínua de segmentos `.ts` e TTFB alto, a ausência de pool e o DNS do sistema causavam engasgos e loops de rebuffer.
+- **Arquivos, classes e métodos alterados**:
+  - [LivePlayerConfigHelper.java](file:///home/alaxricard/Documentos/APK/PlayMax_v7/app/src/main/java/com/studio/gpcpro/iptv/utils/LivePlayerConfigHelper.java): adicionados `getSharedStreamingClient(Context)` e `createStreamingDataSourceFactory(Context, int, int)` retornando `OkHttpDataSource.Factory` com `ConnectionPool(5, 5, TimeUnit.MINUTES)`, `retryOnConnectionFailure(true)`, `followRedirects(true)`, `followSslRedirects(true)` e `CustomOkHttpDns`; `buildLivePlayer(Context)` atualizado para usar `createStreamingDataSourceFactory` e `DefaultLoadControl` (`15000/40000/2000/6000` ms no modo normal; `5000/12000/1500/4000` ms e teto de `10 MB` preservado no modo `isLowRam`).
+  - [VodPlayerActivity.java](file:///home/alaxricard/Documentos/APK/PlayMax_v7/app/src/main/java/com/studio/gpcpro/iptv/ui/vod/VodPlayerActivity.java#L943-L956): `setupPlayer()` migrado de `DefaultHttpDataSource.Factory` para `LivePlayerConfigHelper.createStreamingDataSourceFactory(vodPlayerActivity, 30000, 30000)`.
+  - [app/build.gradle.kts](file:///home/alaxricard/Documentos/APK/PlayMax_v7/app/build.gradle.kts#L13-L14): `appVersionCode = 70208`, `appVersionName = "7.2.8"`.
+
+---
+
+## 13. Inventário Completo de Pacotes & Classes do Projeto (`112` classes principais)
+
+### 13.1. Núcleo, Aplicação, JNI & Picture-in-Picture
+| Classe | Pacote | Responsabilidade |
+| :--- | :--- | :--- |
+| `WebPlayerApplication` | `com.studio.gpcpro` | Inicializa `AptabaseClient`, `RicardCore`, controla `ActivityLifecycleCallbacks` (pausa `HeartbeatManager` em background e limpa `now_playing`). |
+| `RicardCore` | `com.ricardtech.core` | Ponte JNI para `libricard_core.so` (verificações nativas de integridade). |
+| `StudioLib` | `com.studio.gpcpro.iptv.api` | Ponte JNI para `libstudiolib.so` (`getBaseUrl()` do Painel Unificado e `checkIntegrity()`). |
+| `PipActionsHelper` / `PipBroadcastReceiver` / `PipClickListener` | `com.ricardtech.pip` | Controles de Picture-in-Picture (Play/Pause/Fechar) no Android Mobile. |
+| `BootReceiver` / `BootStartService` / `BootJobService` | `com.studio.gpcpro.iptv.receiver` | Auto-start opcional em TV Box / Android TV (`BootReceiver.PREFS_NAME`). |
+
+### 13.2. APIs, Repositórios & Gerenciamento de Estado (`api/` & `data/`)
+| Camada | Classes Principais |
+| :--- | :--- |
+| **Clientes HTTP / Retrofit** | `ApiClient` (OkHttp + `CustomDnsResolver` + `TypeAdapter`s lenientes + `USER_AGENT`), `GerenciaAppService`, `XtreamService`, `TmdbClient`, `TmdbService`, `MacEncoder`. |
+| **Repositórios & Sessão** | `GerenciaAppRepository` (`checkLicense`, `getDnsList`, `registerDevice`, `getHardwareMacAddress`, `getCurrentMac`), `IptvRepository` (autenticação Xtream e catálogo), `SessionManager`, `ProfileManager`, `GuimProfileSync`. |
+| **Dados & Controle Local** | `FavoritesManager`, `ParentalManager`, `RemoteLanguageCache`, `LicenseStatus`, `GuimPlaylistUrl`, `DnsServer`, `CachedDnsServer`, `EpgXmltvFallback`. |
+
+### 13.3. Telas (`17` Activities) & Adapters (`15` Adapters)
+| Activity | Adapters / Helpers Associados | Função |
+| :--- | :--- | :--- |
+| `SplashActivity` | `GerenciaAppRepository`, `GuimProfileSync`, `RemoteLanguageCache` | Valida MAC/licença, sincroniza perfis, autentica Xtream e redireciona (`HomeActivity` ou `LoginActivity`). |
+| `LoginActivity` | `GerenciaAppRepository` | Exibe MAC do dispositivo, QR Code e botão Recarregar quando MAC não liberado/expirado. |
+| `ProfileSelectorActivity` | `ProfileManager`, `GuimProfileSync` | Seleção e troca entre múltiplos perfis (`1..10+`). |
+| `HomeActivity` | `BannerAdapter`, `ChannelAdapter`, `ContentAdapter`, `SeriesAdapter`, `UpdateChecker`, `NoticeDialog` | Vitrine principal (banners, canais, filmes e séries recentes, avisos e OTA). |
+| `LiveChannelsActivity` | `LiveCategoryAdapter`, `LiveChannelAdapter`, `EpgAdapter`, `LiveGroupHelper`, `CategoryCountHelper` | Grade de categorias + canais ao vivo, agrupamento FHD/HD/SD, EPG sob demanda, restauração de `last_channel`. |
+| `LivePlayerActivity` | `LiveQualityDialog`, `LiveQualityFallbackHelper`, `PlayerStatsHelper`, `PlayerHeartbeatHelper` | Player Media3/ExoPlayer para TV ao vivo com troca de qualidade, failover DNS e stats em tempo real. |
+| `VodBrowserActivity` | `VodGridAdapter`, `CloudSyncManager` | Catálogo de filmes, Favoritos e Histórico com sync em background. |
+| `VodDetailsActivity` | `CastAdapter`, `ActorMovieAdapter`, `DetailActionHelper`, `CatalogCrossSearchHelper` | Detalhes do filme, elenco TMDB, filmografia do ator e busca cruzada no catálogo IPTV. |
+| `VodPlayerActivity` | `VodMenuAdapter`, `VodAudioAdapter`, `VodSubtitleAdapter`, `VodSpeedAdapter`, `VodGestureTouchListener`, `VodAspectHelper`, `WatchProgressHelper` | Player de filmes/episódios com áudio, legenda, velocidade, gestos e salvamento de progresso. |
+| `SeriesBrowserActivity` | `SeriesGridAdapter`, `CloudSyncManager` | Catálogo de séries, Favoritos e Histórico. |
+| `EpisodeActivity` | `SeasonDetailAdapter`, `EpisodeDetailAdapter`, `VodSeasonAdapter`, `VodEpisodeAdapter`, `DetailActionHelper` | Temporadas horizontais, episódios, detalhes e abertura no `VodPlayerActivity`. |
+| `SearchActivity` | `VodGridAdapter`, `SeriesGridAdapter` | Busca global em canais, filmes e séries. |
+| `SettingsActivity` | `SettingsHelper`, `ChannelGroupPrefs`, `ParentalControlDialog` | Idioma, DNS DoH, Agrupamento, Qualidade preferida (`FHD`), Troca automática, EPG opcional e Controle Parental. |
+| `ExpiredActivity` | `GerenciaAppRepository` | Tela de licença expirada com QR Code / link de renovação. |
+| `MultiDnsActivity` / `ChatbotActivity` / `GameLinkActivity` | `SpeedTestDialog`, `SpeedTestManager`, `UploadSpeedProbe` | Seleção de servidor DNS, teste de velocidade e suporte/atalhos. |
+
+---
+
+## 14. Mapa Completo de `SharedPreferences` & Chaves Persistidas
+
+| Arquivo XML (`getSharedPreferences`) | Classe(s) Dona(s) | Chaves / Uso |
+| :--- | :--- | :--- |
+| `iptv_session` | `SessionManager`, `AptabaseClient`, `HeartbeatManager`, `SpeedTestDialog` | `server_url`, `username`, `password`, `device_id`, `mac_address`, `dns_id`, `selected_dns_index`, `is_logged_in`, cache do `XtreamAuthResponse`. |
+| `webplayer_profiles` | `ProfileManager`, `GuimProfileSync`, `SplashActivity` | Lista de `UserProfile`, perfil ativo (`username + serverUrl`), `resolved_url_<key>`, `last_access_invalid_message`. |
+| `last_channel` | `LiveChannelsActivity` | `last_stream_id`, `last_stream_name`, `last_stream_icon`, `last_stream_num`, `last_stream_url`, `last_category_id`. |
+| `vod_favorites` / `vod_progress` / `live_channel_state` | `FavoritesManager`, `CloudSyncManager` | Favoritos de filmes/séries/canais, progresso de reprodução (`ms`) e histórico de canais assistidos (espelhados na API do Painel Unificado). |
+| `aptabase_prefs` / `aptabase_offline` | `AptabaseClient` | `stable_session_id` (UUID persistente da instalação) e fila offline de eventos/erros quando sem internet. |
+| `playmax_device_identity` | `GerenciaAppRepository` | Identidade/MAC fallback estável quando `NetworkInterface` não expõe hardware MAC. |
+| `settings_prefs` | `SettingsActivity`, `RemoteLanguageCache`, `ChannelGroupPrefs` | `language`, preferências de agrupamento (`group_channels`), qualidade (`FHD`/`HD`/`SD`), failover automático e EPG opcional. |
+| `iptv_dns_prefs` / `player_prefs` / `parental_prefs` | `SpeedTestDialog`, `DnsFallbackManager`, `VodAspectHelper`, `ParentalManager` | DNS ativo, failover DNS1→DNS2, `vod_resize_mode` e PIN/categorias bloqueadas do controle parental. |
+
+---
+
+## 15. Contratos Xtream Codes (`XtreamService.java` & `IptvRepository.java`)
+
+Todas as chamadas de catálogo consomem `<server_url>/player_api.php?username=<u>&password=<p>&action=<acao>`:
+- **Autenticação**: `player_api.php?username=<u>&password=<p>` → `XtreamAuthResponse` (`user_info`, `server_info`).
+- **Canais Ao Vivo**: `get_live_categories`, `get_live_streams` (e `get_live_streams&category_id=<id>`), `get_short_epg&stream_id=<id>&limit=6`.
+- **Filmes (VOD)**: `get_vod_categories`, `get_vod_streams`, `get_vod_info&vod_id=<id>`.
+- **Séries**: `get_series_categories`, `get_series`, `get_series_info&series_id=<id>`.
+- **Streams & XMLTV**:
+  - Live: `<server_url>/live/<u>/<p>/<stream_id>.m3u8` (ou `.ts` conforme `StreamFormatHelper` / `hls_preferred`).
+  - VOD: `<server_url>/movie/<u>/<p>/<stream_id>.<ext>`.
+  - Série: `<server_url>/series/<u>/<p>/<episode_id>.<ext>`.
+  - EPG completo (somente sob demanda, desativado por padrão): `<server_url>/xmltv.php?username=<u>&password=<p>` via `EpgXmltvFallback`.
+
+---
+
+## 16. Guia de Adaptação para Outros Apps da Família (ex.: **IBO Player Pro**, **IBO One**, **YouTivi**)
+
+Ao aplicar esta mesma arquitetura/framework no **IBO Player Pro** (ou qualquer outro app gerenciado pelo Painel Unificado), altere **apenas** a camada de identidade do app e mantenha todo o núcleo compartilhado:
+
+1. **Identidade única em `app/build.gradle.kts`**:
+   - `applicationId` (ex.: pacote do IBO Player Pro), `appVersionCode`, `appVersionName`, `resValue("string", "app_name", ...)`, `resValue("string", "app_version", ...)`, `resValue("string", "app_version_build", ...)` e `BuildConfig.IS_TV`.
+2. **Prefixo de `User-Agent` (`LivePlayerConfigHelper.getUserAgent` & `ApiClient.USER_AGENT` & `AptabaseClient.postJson`)**:
+   - Trocar `"PlayMax-SmartTV"` / `"PlayMax-Mobile"` pelo identificador correspondente do app (ex.: `"IBOPlayerPro-SmartTV"` / `"IBOPlayerPro-Mobile"`), preservando o formato `(Linux; <OS>; <Nome Comercial>)` para o CDN Proxy e o Painel Unificado identificarem corretamente.
+3. **Chave do Aptabase (`WebPlayerApplication.onCreate`)**:
+   - Atualizar `AptabaseClient.init(this, "<APP_KEY_DO_APP>", "https://telemetry.ricardtech.top")` mantendo todas as correções da **Seção 12.3** (`fallbackSessionId = null`, bloqueio de eventos pré-login e stack trace automático).
+4. **Módulos que devem ser reutilizados sem alterar contrato**:
+   - `GerenciaAppRepository` (suporte a JSON direto de `/api/v2/auth` + envelope legado `"data"` + `getDeviceIdShort` null-safe + `getHardwareMacAddress` sem loop infinito).
+   - `CustomDnsResolver` + `CustomOkHttpDns` (DoH + IPv6) e `DnsFallbackManager` (DNS1 → DNS2).
+   - `CloudSyncManager` (`/api/v2/favorites`, `/api/v2/progress`, `/api/v2/preferences`) e `HeartbeatManager` (`/api/v2/heartbeat` pausado em background).
+   - `LiveChannelsActivity` + `LiveChannelAdapter` (`selectPosition`, `focusLastOrFirstChannel` em `doLoadChannelsByCategory`, `saveLastChannel(channel, ...)` e `stateAlwaysHidden`).
+   - `UpdateDialog` + `UpdateChecker` (`BuildConfig.IS_TV` / TV faz download interno com `OkHttpClient` + `ProgressBar` e instala via `FileProvider` + `REQUEST_INSTALL_PACKAGES`; Mobile encaminha ao navegador externo para evitar bloqueio do Google Play Protect).
+
+
 

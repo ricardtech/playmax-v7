@@ -17,12 +17,57 @@ import java.net.URL;
 import java.net.URLEncoder;
 import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.Map;
+import java.util.Set;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
 /* JADX INFO: loaded from: classes3.dex */
 public final class CloudSyncManager {
     private static long lastSyncTime;
+
+    private static boolean postJsonSync(String urlStr, JSONObject payload) {
+        HttpURLConnection conn = null;
+        try {
+            byte[] bytes = payload.toString().getBytes(Key.STRING_CHARSET_NAME);
+            conn = (HttpURLConnection) new URL(urlStr).openConnection();
+            conn.setRequestMethod("POST");
+            conn.setDoOutput(true);
+            conn.setConnectTimeout(5000);
+            conn.setReadTimeout(5000);
+            conn.setRequestProperty(HttpHeaders.CONTENT_TYPE, "application/json; charset=UTF-8");
+            OutputStream os = conn.getOutputStream();
+            os.write(bytes);
+            os.flush();
+            os.close();
+            int code = conn.getResponseCode();
+            return code >= 200 && code < 300;
+        } catch (Exception e) {
+            Log.w("PlayMaxCloudSync", "Falha no POST em lote para " + urlStr + ": " + e.getMessage());
+            return false;
+        } finally {
+            if (conn != null) {
+                conn.disconnect();
+            }
+        }
+    }
+
+    private static void appendMissingFavorites(JSONArray batch, Set<String> localIds, Set<String> remoteIds, String streamType) {
+        if (localIds == null || localIds.isEmpty()) {
+            return;
+        }
+        for (String id : localIds) {
+            if (id != null && !id.trim().isEmpty() && !remoteIds.contains(id)) {
+                try {
+                    JSONObject obj = new JSONObject();
+                    obj.put("stream_id", id.trim());
+                    obj.put("stream_type", streamType);
+                    batch.put(obj);
+                } catch (Exception ignored) {
+                }
+            }
+        }
+    }
 
     /* JADX INFO: renamed from: com.studio.gpcpro.iptv.utils.CloudSyncManager$1, reason: invalid class name */
     static final class AnonymousClass1 implements Runnable {
@@ -56,31 +101,62 @@ public final class CloudSyncManager {
                     bufferedReader.close();
                     JSONObject jSONObjectOptJSONObject = new JSONObject(sb.toString()).optJSONObject("data");
                     if (jSONObjectOptJSONObject != null) {
+                        SharedPreferences vodFavPrefs = this.captured_context.getSharedPreferences("vod_favorites", 0);
+                        SharedPreferences liveStatePrefs = this.captured_context.getSharedPreferences("live_channel_state", 0);
+                        Set<String> localMovies = new HashSet<>(vodFavPrefs.getStringSet("favorite_ids", new HashSet<>()));
+                        Set<String> localSeries = new HashSet<>(vodFavPrefs.getStringSet("favorite_series_ids", new HashSet<>()));
+                        Set<String> localLive = new HashSet<>(liveStatePrefs.getStringSet("favorite_live_ids", new HashSet<>()));
+
+                        HashSet<String> remoteMovies = new HashSet<>();
                         JSONArray jSONArrayOptJSONArray = jSONObjectOptJSONObject.optJSONArray("movie");
                         if (jSONArrayOptJSONArray != null) {
-                            HashSet hashSet = new HashSet();
                             for (int i = 0; i < jSONArrayOptJSONArray.length(); i++) {
-                                hashSet.add(String.valueOf(jSONArrayOptJSONArray.opt(i)));
+                                remoteMovies.add(String.valueOf(jSONArrayOptJSONArray.opt(i)));
                             }
-                            this.captured_context.getSharedPreferences("vod_favorites", 0).edit().putStringSet("favorite_ids", hashSet).commit();
                         }
+
+                        HashSet<String> remoteSeries = new HashSet<>();
                         JSONArray jSONArrayOptJSONArray2 = jSONObjectOptJSONObject.optJSONArray("series");
                         if (jSONArrayOptJSONArray2 != null) {
-                            HashSet hashSet2 = new HashSet();
                             for (int i2 = 0; i2 < jSONArrayOptJSONArray2.length(); i2++) {
-                                hashSet2.add(String.valueOf(jSONArrayOptJSONArray2.opt(i2)));
+                                remoteSeries.add(String.valueOf(jSONArrayOptJSONArray2.opt(i2)));
                             }
-                            this.captured_context.getSharedPreferences("vod_favorites", 0).edit().putStringSet("favorite_series_ids", hashSet2).commit();
                         }
+
+                        HashSet<String> remoteLive = new HashSet<>();
                         JSONArray jSONArrayOptJSONArray3 = jSONObjectOptJSONObject.optJSONArray("live");
                         if (jSONArrayOptJSONArray3 != null) {
-                            HashSet hashSet3 = new HashSet();
                             for (int i3 = 0; i3 < jSONArrayOptJSONArray3.length(); i3++) {
-                                hashSet3.add(String.valueOf(jSONArrayOptJSONArray3.opt(i3)));
+                                remoteLive.add(String.valueOf(jSONArrayOptJSONArray3.opt(i3)));
                             }
-                            this.captured_context.getSharedPreferences("live_channel_state", 0).edit().putStringSet("favorite_live_ids", hashSet3).commit();
                         }
-                        Log.i("PlayMaxCloudSync", "Favoritos (filmes, series, canais) sincronizados com sucesso da API v2!");
+
+                        // Envia em lote para a API qualquer favorito local ausente na nuvem (sem apagar dados locais)
+                        JSONArray missingBatch = new JSONArray();
+                        appendMissingFavorites(missingBatch, localMovies, remoteMovies, "movie");
+                        appendMissingFavorites(missingBatch, localSeries, remoteSeries, "series");
+                        appendMissingFavorites(missingBatch, localLive, remoteLive, "live");
+                        if (missingBatch.length() > 0) {
+                            JSONObject batchPayload = new JSONObject();
+                            batchPayload.put("profile_id", this.captured_username);
+                            batchPayload.put("favorites", missingBatch);
+                            boolean uploaded = postJsonSync("https://painel.ricardtv.top/api/v2/favorites", batchPayload);
+                            Log.i("PlayMaxCloudSync", "Upload em lote de " + missingBatch.length() + " favoritos locais para API v2: " + uploaded);
+                        }
+
+                        remoteMovies.addAll(localMovies);
+                        remoteSeries.addAll(localSeries);
+                        remoteLive.addAll(localLive);
+
+                        vodFavPrefs.edit()
+                                .putStringSet("favorite_ids", remoteMovies)
+                                .putStringSet("favorite_series_ids", remoteSeries)
+                                .commit();
+                        liveStatePrefs.edit()
+                                .putStringSet("favorite_live_ids", remoteLive)
+                                .commit();
+
+                        Log.i("PlayMaxCloudSync", "Favoritos (filmes, series, canais) sincronizados com merge da API v2!");
                         this.captured_context.sendBroadcast(new Intent("com.studio.gpcpro.FAVORITES_UPDATED"));
                     }
                 }
@@ -142,9 +218,11 @@ public final class CloudSyncManager {
                     bufferedReader.close();
                     JSONArray jSONArrayOptJSONArray = new JSONObject(sb.toString()).optJSONArray("data");
                     if (jSONArrayOptJSONArray != null) {
-                        SharedPreferences.Editor editorEdit = this.captured_context.getSharedPreferences("vod_progress", 0).edit();
-                        editorEdit.clear();
-                        ArrayList arrayList = new ArrayList();
+                        SharedPreferences progressPrefs = this.captured_context.getSharedPreferences("vod_progress", 0);
+                        Map<String, ?> localProgressMap = progressPrefs.getAll();
+                        SharedPreferences.Editor editorEdit = progressPrefs.edit();
+                        ArrayList<String> arrayList = new ArrayList<>();
+                        HashSet<String> remoteKeys = new HashSet<>();
                         for (int i = 0; i < jSONArrayOptJSONArray.length(); i++) {
                             JSONObject jSONObjectOptJSONObject = jSONArrayOptJSONArray.optJSONObject(i);
                             if (jSONObjectOptJSONObject != null) {
@@ -176,6 +254,7 @@ public final class CloudSyncManager {
                                             int iOptInt3 = jSONObjectOptJSONObject.optInt("season_num", 1);
                                             int iOptInt4 = jSONObjectOptJSONObject.optInt("episode_num", 1);
                                             String str = iOptInt + "_s" + iOptInt3 + "_e" + iOptInt4;
+                                            remoteKeys.add(str);
                                             editorEdit.putLong(str, jOptLong);
                                             saveDur(editorEdit, str, jSONObjectOptJSONObject);
                                             editorEdit.putLong(iOptInt + "_s1_e1", jOptLong);
@@ -184,6 +263,7 @@ public final class CloudSyncManager {
                                             editorEdit.putInt("series_" + iOptInt + "_last_episode", iOptInt4);
                                         } else {
                                             String strValueOf2 = String.valueOf(iOptInt);
+                                            remoteKeys.add(strValueOf2);
                                             editorEdit.putLong(strValueOf2, jOptLong);
                                             saveDur(editorEdit, strValueOf2, jSONObjectOptJSONObject);
                                         }
@@ -192,8 +272,81 @@ public final class CloudSyncManager {
                             }
                         }
                         editorEdit.commit();
+
+                        // Sobe em background para não bloquear a abertura imediata do Histórico na UI
+                        final Map<String, ?> pendingMap = localProgressMap;
+                        final HashSet<String> existingRemoteKeys = new HashSet<>(remoteKeys);
+                        final String targetUsername = this.captured_username;
+                        new Thread(new Runnable() {
+                            @Override
+                            public void run() {
+                                HashSet<Integer> remoteSeriesIds = new HashSet<>();
+                                for (String rk : existingRemoteKeys) {
+                                    if (rk != null && rk.contains("_s")) {
+                                        try {
+                                            remoteSeriesIds.add(Integer.parseInt(rk.substring(0, rk.indexOf("_s"))));
+                                        } catch (Exception ignored) {
+                                        }
+                                    }
+                                }
+                                for (Map.Entry<String, ?> entry : pendingMap.entrySet()) {
+                                    String key = entry.getKey();
+                                    Object val = entry.getValue();
+                                    if (key == null || key.endsWith("_duration") || existingRemoteKeys.contains(key)) {
+                                        continue;
+                                    }
+                                    long pos = (val instanceof Number) ? ((Number) val).longValue() : 0L;
+                                    if (pos < 0) {
+                                        pos = 0L;
+                                    }
+                                    try {
+                                        JSONObject up = new JSONObject();
+                                        up.put("profile_id", targetUsername);
+                                        Object durObj = pendingMap.get(key + "_duration");
+                                        long dur = (durObj instanceof Number) ? ((Number) durObj).longValue() : 0L;
+                                        up.put("current_time", pos);
+                                        up.put("duration", dur);
+                                        up.put("device", "Play Max");
+                                        if (key.matches("^\\d+$")) {
+                                            up.put("stream_type", "movie");
+                                            up.put("stream_id", Integer.parseInt(key));
+                                            postJsonSync("https://painel.ricardtv.top/api/v2/progress", up);
+                                        } else if (key.matches("^\\d+_s\\d+_e\\d+$")) {
+                                            String[] parts = key.split("_s|_e");
+                                            int sId = Integer.parseInt(parts[0]);
+                                            int sNum = Integer.parseInt(parts[1]);
+                                            int eNum = Integer.parseInt(parts[2]);
+                                            remoteSeriesIds.add(sId);
+                                            up.put("stream_type", "series");
+                                            up.put("stream_id", sId);
+                                            up.put(EpisodeActivity.EXTRA_SERIES_ID, sId);
+                                            up.put("season_num", sNum);
+                                            up.put("episode_num", eNum);
+                                            postJsonSync("https://painel.ricardtv.top/api/v2/progress", up);
+                                        } else if (key.matches("^series_\\d+_last_key$")) {
+                                            int sId = Integer.parseInt(key.replace("series_", "").replace("_last_key", ""));
+                                            if (!remoteSeriesIds.contains(sId)) {
+                                                Object sObj = pendingMap.get("series_" + sId + "_last_season");
+                                                Object eObj = pendingMap.get("series_" + sId + "_last_episode");
+                                                int sNum = (sObj instanceof Number) ? ((Number) sObj).intValue() : 1;
+                                                int eNum = (eObj instanceof Number) ? ((Number) eObj).intValue() : 1;
+                                                remoteSeriesIds.add(sId);
+                                                up.put("stream_type", "series");
+                                                up.put("stream_id", sId);
+                                                up.put(EpisodeActivity.EXTRA_SERIES_ID, sId);
+                                                up.put("season_num", sNum);
+                                                up.put("episode_num", eNum);
+                                                postJsonSync("https://painel.ricardtv.top/api/v2/progress", up);
+                                            }
+                                        }
+                                    } catch (Exception ignored) {
+                                    }
+                                }
+                            }
+                        }).start();
+
                         mergeWatchedLiveIds(this.captured_context, arrayList);
-                        Log.i("PlayMaxCloudSync", "Historico / Progresso sincronizado com sucesso da API v2!");
+                        Log.i("PlayMaxCloudSync", "Historico / Progresso sincronizado com merge da API v2!");
                         this.captured_context.sendBroadcast(new Intent("com.studio.gpcpro.PROGRESS_UPDATED"));
                     }
                 }

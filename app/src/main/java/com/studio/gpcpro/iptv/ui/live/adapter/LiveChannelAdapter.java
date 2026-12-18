@@ -56,6 +56,21 @@ public final class LiveChannelAdapter extends RecyclerView.Adapter<LiveChannelAd
         return this.channels;
     }
 
+    public final void selectPosition(int pos) {
+        if (pos < 0 || pos >= this.channels.size()) {
+            return;
+        }
+        int prev = this.selectedPosition;
+        if (prev == pos) {
+            return;
+        }
+        this.selectedPosition = pos;
+        if (prev >= 0) {
+            notifyItemChanged(prev);
+        }
+        notifyItemChanged(pos);
+    }
+
     public final void refreshFavoritesState() {
         notifyDataSetChanged();
     }

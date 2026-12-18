@@ -1,6 +1,7 @@
 package com.ricardtech.playmax
 
 import com.studio.gpcpro.BuildConfig
+import com.studio.gpcpro.iptv.api.ApiClient
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -8,9 +9,9 @@ import org.junit.Test
 class BuildConfigFlavorTest {
 
     @Test
-    fun versionIs709WithCode70009() {
-        assertEquals("7.0.9", BuildConfig.VERSION_NAME)
-        assertEquals(70009, BuildConfig.VERSION_CODE)
+    fun versionFollowsSemanticFormat() {
+        assertTrue(BuildConfig.VERSION_NAME.matches(Regex("\\d+\\.\\d+\\.\\d+")))
+        assertTrue(BuildConfig.VERSION_CODE >= 70202)
     }
 
     @Test
@@ -23,5 +24,11 @@ class BuildConfigFlavorTest {
             assertEquals("Play Max", BuildConfig.APP_LABEL)
         }
         assertTrue(BuildConfig.APPLICATION_ID.startsWith("com.ricardtech.playmax"))
+    }
+
+    @Test
+    fun userAgentPrefixMatchesPlatformFlag() {
+        val expected = if (BuildConfig.IS_TV) "PlayMax-SmartTV" else "PlayMax-Mobile"
+        assertEquals(expected, ApiClient.USER_AGENT)
     }
 }

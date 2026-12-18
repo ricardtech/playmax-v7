@@ -114,8 +114,7 @@ public final class SessionManager {
     }
 
     public final void setDeviceId(String value) {
-        Intrinsics.checkNotNullParameter(value, "value");
-        this.prefs.edit().putString(KEY_DEVICE_ID, value).apply();
+        this.prefs.edit().putString(KEY_DEVICE_ID, value != null ? value : "").apply();
     }
 
     public final int getDnsId() {

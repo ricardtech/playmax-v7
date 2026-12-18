@@ -53,6 +53,7 @@ import kotlinx.coroutines.BuildersKt;
 import kotlinx.coroutines.CoroutineScope;
 import kotlinx.coroutines.Deferred;
 import kotlinx.coroutines.Dispatchers;
+import kotlinx.coroutines.Job;
 
 /* JADX INFO: compiled from: SeriesBrowserActivity.kt */
 /* JADX INFO: loaded from: classes3.dex */
@@ -68,6 +69,14 @@ public final class SeriesBrowserActivity extends BaseActivity {
     public List<SeriesItem> allItems = CollectionsKt.emptyList();
     private final String FAVORITES_CATEGORY_ID = "__favorites__";
     private final String HISTORY_CATEGORY_ID = "__history__";
+    private Job currentContentJob;
+
+    private void cancelCurrentContentJob() {
+        if (this.currentContentJob != null) {
+            this.currentContentJob.cancel(null);
+            this.currentContentJob = null;
+        }
+    }
 
     @Override // androidx.fragment.app.FragmentActivity, androidx.activity.ComponentActivity, androidx.core.app.ComponentActivity, android.app.Activity
     protected void onCreate(Bundle savedInstanceState) {
@@ -538,8 +547,9 @@ public final class SeriesBrowserActivity extends BaseActivity {
             Intrinsics.throwUninitializedPropertyAccessException("binding");
             activityVodBrowserBinding = null;
         }
-        activityVodBrowserBinding.progressLoading.setVisibility(8);
-        BuildersKt.launch(LifecycleOwnerKt.getLifecycleScope(this), kotlin.coroutines.EmptyCoroutineContext.INSTANCE, kotlinx.coroutines.CoroutineStart.DEFAULT, new AnonymousClass1(category, null));
+        cancelCurrentContentJob();
+        activityVodBrowserBinding.progressLoading.setVisibility(0);
+        this.currentContentJob = BuildersKt.launch(LifecycleOwnerKt.getLifecycleScope(this), kotlin.coroutines.EmptyCoroutineContext.INSTANCE, kotlinx.coroutines.CoroutineStart.DEFAULT, new AnonymousClass1(category, null));
     }
 
     /* JADX INFO: renamed from: com.studio.gpcpro.iptv.ui.vod.SeriesBrowserActivity$doLoadByCategory$1, reason: invalid class name */
@@ -634,8 +644,9 @@ public final class SeriesBrowserActivity extends BaseActivity {
             Intrinsics.throwUninitializedPropertyAccessException("binding");
             activityVodBrowserBinding = null;
         }
-        activityVodBrowserBinding.progressLoading.setVisibility(8);
-        BuildersKt.launch(LifecycleOwnerKt.getLifecycleScope(this), kotlin.coroutines.EmptyCoroutineContext.INSTANCE, kotlinx.coroutines.CoroutineStart.DEFAULT, new C01041(null));
+        cancelCurrentContentJob();
+        activityVodBrowserBinding.progressLoading.setVisibility(0);
+        this.currentContentJob = BuildersKt.launch(LifecycleOwnerKt.getLifecycleScope(this), kotlin.coroutines.EmptyCoroutineContext.INSTANCE, kotlinx.coroutines.CoroutineStart.DEFAULT, new C01041(null));
     }
 
     /* JADX INFO: renamed from: com.studio.gpcpro.iptv.ui.vod.SeriesBrowserActivity$loadFavorites$1, reason: invalid class name and case insensitive filesystem */
@@ -753,8 +764,9 @@ public final class SeriesBrowserActivity extends BaseActivity {
             Intrinsics.throwUninitializedPropertyAccessException("binding");
             activityVodBrowserBinding = null;
         }
-        activityVodBrowserBinding.progressLoading.setVisibility(8);
-        BuildersKt.launch(LifecycleOwnerKt.getLifecycleScope(this), kotlin.coroutines.EmptyCoroutineContext.INSTANCE, kotlinx.coroutines.CoroutineStart.DEFAULT, new C01051(null));
+        cancelCurrentContentJob();
+        activityVodBrowserBinding.progressLoading.setVisibility(0);
+        this.currentContentJob = BuildersKt.launch(LifecycleOwnerKt.getLifecycleScope(this), kotlin.coroutines.EmptyCoroutineContext.INSTANCE, kotlinx.coroutines.CoroutineStart.DEFAULT, new C01051(null));
     }
 
     /* JADX INFO: renamed from: com.studio.gpcpro.iptv.ui.vod.SeriesBrowserActivity$loadHistory$1, reason: invalid class name and case insensitive filesystem */

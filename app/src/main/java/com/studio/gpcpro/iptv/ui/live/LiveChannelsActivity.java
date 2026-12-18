@@ -330,6 +330,9 @@ public final class LiveChannelsActivity extends BaseActivity {
             activityLiveChannelsBinding2 = activityLiveChannelsBinding3;
         }
         activityLiveChannelsBinding2.etSearch.setShowSoftInputOnFocus(false);
+        activityLiveChannelsBinding2.etSearch.clearFocus();
+        getWindow().setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN);
+        activityLiveChannelsBinding2.rvChannels.requestFocus();
         activityLiveChannelsBinding2.etSearch.setOnClickListener(new View.OnClickListener() {
             @Override
             public final void onClick(View view) {
@@ -498,6 +501,7 @@ public final class LiveChannelsActivity extends BaseActivity {
                             liveChannelAdapter3.submitList(listProcessChannels2);
                             CategoryCountHelper.updateLiveCountBadge(LiveChannelsActivity.this, listProcessChannels2);
                             CategoryCountHelper.restoreInitialCategory(LiveChannelsActivity.this);
+                            LiveChannelsActivity.this.focusLastOrFirstChannel(listProcessChannels2);
                             return Unit.INSTANCE;
                         }
                         ResultKt.throwOnFailure(obj);
@@ -743,6 +747,7 @@ public final class LiveChannelsActivity extends BaseActivity {
                 LiveChannelsActivity liveChannelsActivity2 = LiveChannelsActivity.this;
                 CategoryCountHelper.updateLiveCountBadge(liveChannelsActivity2, listProcessChannels);
                 CategoryCountHelper.onLiveCategoryLoaded(liveChannelsActivity2, this.$category, listProcessChannels);
+                LiveChannelsActivity.this.focusLastOrFirstChannel(listProcessChannels);
                 ActivityLiveChannelsBinding activityLiveChannelsBinding2 = LiveChannelsActivity.this.binding;
                 if (activityLiveChannelsBinding2 == null) {
                     Intrinsics.throwUninitializedPropertyAccessException("binding");
@@ -1276,7 +1281,7 @@ public final class LiveChannelsActivity extends BaseActivity {
                 favoritesManager = favoritesManager2;
             }
             favoritesManager.addWatchedLiveChannel(liveStreamResolvePlayableStream.getStreamId().intValue());
-            saveLastChannel(liveStreamResolvePlayableStream, strBuildStreamUrl);
+            saveLastChannel(channel, strBuildStreamUrl);
             stopBgPlayback();
             this.pendingBgUrl = null;
             Intent intent = new Intent(this, (Class<?>) LivePlayerActivity.class);
@@ -1334,14 +1339,19 @@ public final class LiveChannelsActivity extends BaseActivity {
             return;
         }
         int targetIndex = 0;
+        boolean foundLast = false;
         if (this.lastStreamId != 0) {
             for (int idx = 0; idx < channels.size(); idx++) {
                 Integer sid = channels.get(idx).getStreamId();
                 if (sid != null && sid.intValue() == this.lastStreamId) {
                     targetIndex = idx;
+                    foundLast = true;
                     break;
                 }
             }
+        }
+        if (foundLast && this.channelAdapter != null) {
+            this.channelAdapter.selectPosition(targetIndex);
         }
         focusChannelAt(targetIndex);
     }

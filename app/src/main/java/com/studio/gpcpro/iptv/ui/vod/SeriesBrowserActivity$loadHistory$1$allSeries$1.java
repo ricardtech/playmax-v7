@@ -51,7 +51,7 @@ final class SeriesBrowserActivity$loadHistory$1$allSeries$1 extends SuspendLambd
         if (i == 0) {
             ResultKt.throwOnFailure(obj);
             SeriesBrowserActivity seriesBrowserActivity = this.this$0;
-            CloudSyncManager.syncProgressBlocking(seriesBrowserActivity);
+            CloudSyncManager.syncProgress(seriesBrowserActivity);
             IptvRepository iptvRepository = seriesBrowserActivity.repository;
             if (iptvRepository == null) {
                 Intrinsics.throwUninitializedPropertyAccessException("repository");

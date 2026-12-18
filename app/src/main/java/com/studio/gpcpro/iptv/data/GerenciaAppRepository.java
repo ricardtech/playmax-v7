@@ -185,8 +185,7 @@ public final class GerenciaAppRepository {
     }
 
     public final String getDeviceIdShort(String deviceId) {
-        Intrinsics.checkNotNullParameter(deviceId, "deviceId");
-        return deviceId;
+        return deviceId != null ? deviceId : "";
     }
 
     public GerenciaAppRepository(Context context) {
@@ -392,7 +391,9 @@ public final class GerenciaAppRepository {
         int i = c00651.label;
         if (i == 0) {
             ResultKt.throwOnFailure(obj);
+            Log.i("SPLASH_BOOT", "checkLicense: inicio");
             String upperCase = (str2 == null ? getCurrentMac() : str2).toUpperCase(Locale.ROOT);
+            Log.i("SPLASH_BOOT", "checkLicense: mac=" + upperCase);
             Intrinsics.checkNotNullExpressionValue(upperCase, "toUpperCase(...)");
             String deviceIdShort = getDeviceIdShort(str);
             if (StringsKt.isBlank(deviceIdShort)) {
@@ -400,6 +401,7 @@ public final class GerenciaAppRepository {
             }
             String str8 = deviceIdShort;
             String strEncodeMacAsAppDeviceId = encodeMacAsAppDeviceId(upperCase);
+            Log.i("SPLASH_BOOT", "checkLicense: chamando MacEncoder");
             String strEncode = MacEncoder.INSTANCE.encode(MapsKt.mapOf(TuplesKt.to("app_device_id", strEncodeMacAsAppDeviceId), TuplesKt.to("app_type", "tv"), TuplesKt.to("version", APP_VERSION), TuplesKt.to("is_paid", Boxing.boxBoolean(false))));
             JSONObject jSONObject = new JSONObject();
             try {
@@ -414,8 +416,7 @@ public final class GerenciaAppRepository {
             String string = jSONObjectPut.toString();
             Intrinsics.checkNotNullExpressionValue(string, "toString(...)");
             RequestBody requestBodyCreate = RequestBody.create(string, MediaType.parse("application/json; charset=UTF-8"));
-            Log.d("GUIM_REQUEST", "url=" + ApiClient.INSTANCE.getGERENCIA_BASE_URL() + "api/v4/guim.php headers={device-id=" + str8 + "} body=" + string);
-            Log.d("GUIM_REQUEST_MAC", "headerDeviceId=" + str8 + " macRaw=" + upperCase + " appDeviceId=" + strEncodeMacAsAppDeviceId);
+            Log.i("SPLASH_BOOT", "checkLicense: chamando HTTP " + ApiClient.INSTANCE.getGERENCIA_BASE_URL() + "api/v4/guim.php");
             GerenciaAppService gerenciaAppService = this.service;
             c00651.L$0 = this;
             c00651.L$1 = upperCase;
@@ -453,14 +454,23 @@ public final class GerenciaAppRepository {
         if (!response.isSuccessful() || strString.length() == 0) {
             return new LicenseStatus(false, false, false, false, null, false, null, null, null, null, AnalyticsListener.EVENT_DRM_KEYS_LOADED, null);
         }
-        String strOptString6;
+        JSONObject jSONObjectRoot;
         try {
-            strOptString6 = new JSONObject(strString).optString("data", "");
+            jSONObjectRoot = new JSONObject(strString);
         } catch (JSONException e2) {
-            throw new RuntimeException(e2);
+            Log.e("GUIM_RESPONSE", "JSON inválido recebido de api/v2/auth", e2);
+            return new LicenseStatus(false, false, false, false, null, false, null, null, null, null, AnalyticsListener.EVENT_DRM_KEYS_LOADED, null);
         }
+        String strOptString6 = jSONObjectRoot.optString("data", "");
         Intrinsics.checkNotNull(strOptString6);
-        if (strOptString6.length() != 0 && (jSONObjectDecodeResponse = MacEncoder.INSTANCE.decodeResponse(strOptString6)) != null) {
+        jSONObjectDecodeResponse = null;
+        if (strOptString6.length() != 0) {
+            jSONObjectDecodeResponse = MacEncoder.INSTANCE.decodeResponse(strOptString6);
+        }
+        if (jSONObjectDecodeResponse == null && (jSONObjectRoot.has("mac_registered") || jSONObjectRoot.has("authenticated") || jSONObjectRoot.has("urls") || jSONObjectRoot.has("success"))) {
+            jSONObjectDecodeResponse = jSONObjectRoot;
+        }
+        if (jSONObjectDecodeResponse != null) {
             boolean zOptBoolean = jSONObjectDecodeResponse.optBoolean("is_google_paid", false);
             boolean zOptBoolean2 = jSONObjectDecodeResponse.optBoolean("mac_registered", false);
             JSONArray jSONArrayOptJSONArray = jSONObjectDecodeResponse.optJSONArray("urls");
@@ -684,139 +694,39 @@ public final class GerenciaAppRepository {
     /* JADX WARN: Code duplicated, block: B:65:0x00dd A[SYNTHETIC] */
     /* JADX WARN: Code duplicated, block: B:66:0x00bf A[SYNTHETIC] */
     private final String getHardwareMacAddress() {
-        String lowerCase;
-        String strJoinToString$default;
-        byte[] hardwareAddress;
-        byte[] bArrCopyOfRange;
-        int length;
-        int i;
-        int length2;
         try {
-            ArrayList list = Collections.list(NetworkInterface.getNetworkInterfaces());
-            Intrinsics.checkNotNullExpressionValue(list, "list(...)");
-            List<NetworkInterface> listSortedWith = CollectionsKt.sortedWith(list, new Comparator() { // from class: com.studio.gpcpro.iptv.data.GerenciaAppRepository$getHardwareMacAddress$$inlined$sortedBy$1
-                /* JADX WARN: Multi-variable type inference failed */
-                @Override // java.util.Comparator
-                public final int compare(Object t, Object t2) {
-                    List list2 = GerenciaAppRepository.PREFERRED_INTERFACE_NAMES;
-                    String name = ((NetworkInterface) t).getName();
-                    Intrinsics.checkNotNullExpressionValue(name, "getName(...)");
-                    Locale US = Locale.US;
-                    Intrinsics.checkNotNullExpressionValue(US, "US");
-                    String lowerCase2 = name.toLowerCase(US);
-                    Intrinsics.checkNotNullExpressionValue(lowerCase2, "toLowerCase(...)");
-                    int iIndexOf = list2.indexOf(lowerCase2);
-                    if (iIndexOf < 0) {
-                        iIndexOf = Integer.MAX_VALUE;
-                    }
-                    Integer numValueOf = Integer.valueOf(iIndexOf);
-                    List list3 = GerenciaAppRepository.PREFERRED_INTERFACE_NAMES;
-                    String name2 = ((NetworkInterface) t2).getName();
-                    Intrinsics.checkNotNullExpressionValue(name2, "getName(...)");
-                    Locale US2 = Locale.US;
-                    Intrinsics.checkNotNullExpressionValue(US2, "US");
-                    String lowerCase3 = name2.toLowerCase(US2);
-                    Intrinsics.checkNotNullExpressionValue(lowerCase3, "toLowerCase(...)");
-                    int iIndexOf2 = list3.indexOf(lowerCase3);
-                    return ComparisonsKt.compareValues(numValueOf, Integer.valueOf(iIndexOf2 >= 0 ? iIndexOf2 : Integer.MAX_VALUE));
+            ArrayList<NetworkInterface> list = Collections.list(NetworkInterface.getNetworkInterfaces());
+            CollectionsKt.sortWith(list, new Comparator<NetworkInterface>() {
+                @Override
+                public int compare(NetworkInterface t, NetworkInterface t2) {
+                    String n1 = t.getName() != null ? t.getName().toLowerCase(Locale.US) : "";
+                    String n2 = t2.getName() != null ? t2.getName().toLowerCase(Locale.US) : "";
+                    int i1 = PREFERRED_INTERFACE_NAMES.indexOf(n1);
+                    int i2 = PREFERRED_INTERFACE_NAMES.indexOf(n2);
+                    return Integer.compare(i1 < 0 ? Integer.MAX_VALUE : i1, i2 < 0 ? Integer.MAX_VALUE : i2);
                 }
             });
-            for (NetworkInterface networkInterface : listSortedWith) {
-                String name = networkInterface.getName();
-                if (name != null) {
-                    Intrinsics.checkNotNull(name);
-                    Locale US = Locale.US;
-                    Intrinsics.checkNotNullExpressionValue(US, "US");
-                    lowerCase = name.toLowerCase(US);
-                    Intrinsics.checkNotNullExpressionValue(lowerCase, "toLowerCase(...)");
-                } else {
-                    lowerCase = null;
+            for (NetworkInterface networkInterface : list) {
+                if (networkInterface.isLoopback() || networkInterface.isVirtual() || !networkInterface.isUp()) {
+                    continue;
                 }
-                if (lowerCase == null) {
-                    lowerCase = "";
+                byte[] hardwareAddress = networkInterface.getHardwareAddress();
+                if (hardwareAddress == null || hardwareAddress.length < 6) {
+                    continue;
                 }
-                if (!networkInterface.isLoopback() && !networkInterface.isVirtual() && networkInterface.isUp()) {
-                    List<String> list2 = PREFERRED_INTERFACE_NAMES;
-                    int i2 = 0;
-                    if (!(list2 instanceof Collection) || !list2.isEmpty()) {
-                        Iterator it = list2.iterator();
-                        while (true) {
-                            if (it.hasNext()) {
-                                if (String.valueOf(lowerCase).startsWith(String.valueOf(it.next()))) {
-                                }
-                            }
-                            hardwareAddress = networkInterface.getHardwareAddress();
-                            if (hardwareAddress == null) {
-                                Intrinsics.checkNotNull(hardwareAddress);
-                                if (hardwareAddress.length < 6) {
-                                    bArrCopyOfRange = ArraysKt.copyOfRange(hardwareAddress, 0, 6);
-                                    length = bArrCopyOfRange.length;
-                                    i = 0;
-                                    while (true) {
-                                        if (i >= length) {
-                                            if (bArrCopyOfRange[i] == 0) {
-                                                length2 = bArrCopyOfRange.length;
-                                                while (true) {
-                                                    if (i2 >= length2) {
-                                                        if ((bArrCopyOfRange[i2] & 255) == 255) {
-                                                            strJoinToString$default = formatMacBytes(bArrCopyOfRange);
-                                                            if (Intrinsics.areEqual(strJoinToString$default, "02:00:00:00:00:00")) {
-                                                                break;
-                                                            }
-                                                        } else {
-                                                            i2++;
-                                                        }
-                                                    }
-                                                }
-                                            } else {
-                                                i++;
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                            strJoinToString$default = null;
-                        }
-                    }
-                    if (listSortedWith.size() <= 1) {
-                        hardwareAddress = networkInterface.getHardwareAddress();
-                        if (hardwareAddress == null) {
-                            Intrinsics.checkNotNull(hardwareAddress);
-                            if (hardwareAddress.length < 6) {
-                                bArrCopyOfRange = ArraysKt.copyOfRange(hardwareAddress, 0, 6);
-                                length = bArrCopyOfRange.length;
-                                i = 0;
-                                while (true) {
-                                    if (i >= length) {
-                                        if (bArrCopyOfRange[i] == 0) {
-                                            length2 = bArrCopyOfRange.length;
-                                            while (true) {
-                                                if (i2 >= length2) {
-                                                    if ((bArrCopyOfRange[i2] & 255) == 255) {
-                                                        strJoinToString$default = formatMacBytes(bArrCopyOfRange);
-                                                        if (Intrinsics.areEqual(strJoinToString$default, "02:00:00:00:00:00")) {
-                                                            strJoinToString$default = null;
-                                                            break;
-                                                        }
-                                                    } else {
-                                                        i2++;
-                                                    }
-                                                }
-                                            }
-                                        } else {
-                                            i++;
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                    strJoinToString$default = null;
-                } else {
-                    strJoinToString$default = null;
+                byte[] macBytes = ArraysKt.copyOfRange(hardwareAddress, 0, 6);
+                boolean allZero = true;
+                boolean allFf = true;
+                for (byte b : macBytes) {
+                    if (b != 0) allZero = false;
+                    if ((b & 255) != 255) allFf = false;
                 }
-                if (strJoinToString$default != null) {
-                    return strJoinToString$default;
+                if (allZero || allFf) {
+                    continue;
+                }
+                String formatted = formatMacBytes(macBytes);
+                if (!"02:00:00:00:00:00".equalsIgnoreCase(formatted)) {
+                    return formatted;
                 }
             }
             return null;

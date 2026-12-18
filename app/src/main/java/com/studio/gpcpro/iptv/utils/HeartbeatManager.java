@@ -9,6 +9,7 @@ import android.os.Handler;
 import android.os.Looper;
 import android.util.Log;
 import com.bumptech.glide.load.Key;
+import com.studio.gpcpro.BuildConfig;
 import com.studio.gpcpro.iptv.data.GerenciaAppRepository;
 import com.studio.gpcpro.iptv.data.SessionManager;
 import com.studio.gpcpro.iptv.ui.splash.SplashActivity;
@@ -143,7 +144,7 @@ public class HeartbeatManager {
                     sb.append("&username=").append(URLEncoder.encode(string, Key.STRING_CHARSET_NAME));
                     sb.append("&device_type=").append(URLEncoder.encode(str, Key.STRING_CHARSET_NAME));
                     sb.append("&device_model=").append(URLEncoder.encode(strTrim, Key.STRING_CHARSET_NAME));
-                    sb.append("&app_name=Play+Max&version_code=70009");
+                    sb.append("&app_name=Play+Max&version_code=").append(BuildConfig.VERSION_CODE);
                     if (!HeartbeatManager.currentNowPlaying.isEmpty()) {
                         sb.append("&now_playing=").append(URLEncoder.encode(HeartbeatManager.currentNowPlaying, Key.STRING_CHARSET_NAME));
                     }

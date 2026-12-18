@@ -10,8 +10,12 @@ android {
     defaultConfig {
         minSdk = 21
         targetSdk = 34
-        versionCode = 70009
-        versionName = "7.0.9"
+        val appVersionCode = 70208
+        val appVersionName = "7.2.8"
+        versionCode = appVersionCode
+        versionName = appVersionName
+        resValue("string", "app_version", "v$appVersionName")
+        resValue("string", "app_version_build", "v$appVersionName (Build $appVersionCode)")
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }

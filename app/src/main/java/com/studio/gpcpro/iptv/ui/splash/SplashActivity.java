@@ -164,13 +164,14 @@ public final class SplashActivity extends BaseActivity {
             int i = this.label;
             if (i == 0) {
                 ResultKt.throwOnFailure(obj);
+                Log.i("SPLASH_BOOT", "Iniciando verificacao de sessao/licenca");
                 if (SplashActivity.this.getIntent().getBooleanExtra("sync_mode", false)) {
+                    Log.i("SPLASH_BOOT", "sync_mode=true -> routeAfterStartupChecks");
                     SplashActivity.this.routeAfterStartupChecks(true);
                     return Unit.INSTANCE;
                 }
-                String deviceIdShort = SplashActivity.this.getDeviceIdShort();
                 this.label = 1;
-                obj = SplashActivity.this.ensureSessionFromGuim(deviceIdShort, this);
+                obj = SplashActivity.this.ensureSessionFromGuim(null, this);
                 if (obj == coroutine_suspended) {
                     return coroutine_suspended;
                 }
@@ -180,7 +181,9 @@ public final class SplashActivity extends BaseActivity {
                 }
                 ResultKt.throwOnFailure(obj);
             }
-            SplashActivity.this.routeAfterStartupChecks(((Boolean) obj).booleanValue());
+            boolean ok = ((Boolean) obj).booleanValue();
+            Log.i("SPLASH_BOOT", "ensureSessionFromGuim concluido -> ok=" + ok);
+            SplashActivity.this.routeAfterStartupChecks(ok);
             return Unit.INSTANCE;
         }
     }
@@ -252,7 +255,7 @@ public final class SplashActivity extends BaseActivity {
                 if (returnedMacAddress == null) {
                     returnedMacAddress = "";
                 }
-                Log.d("GUIM_STARTUP", "paid=" + zIsGooglePaid + " mac_registered=" + macRegistered + " urls=" + size + " returned_mac=" + returnedMacAddress);
+                Log.i("SPLASH_BOOT", "paid=" + zIsGooglePaid + " mac_registered=" + macRegistered + " urls=" + size + " returned_mac=" + returnedMacAddress);
                 if (!licenseStatus.isActive()) {
                     if (licenseStatus.isExpired()) {
                         expireDate = licenseStatus.getExpireDate();
@@ -378,6 +381,11 @@ public final class SplashActivity extends BaseActivity {
                 }
             }
         }
+        if (!(objWithContext2 instanceof XtreamAuthResponse)) {
+            Log.w("GUIM_STARTUP", "Autenticacao Xtream retornou falha/inesperado: " + objWithContext2);
+            com.studio.gpcpro.telemetry.AptabaseClient.reportError("Falha na autenticação Xtream na inicialização: " + objWithContext2, "Falha de Inicialização", null, "alerta");
+            return Boxing.boxBoolean(false);
+        }
         XtreamAuthResponse xtreamAuthResponse = (XtreamAuthResponse) objWithContext2;
         XtreamUserInfo userInfo = xtreamAuthResponse.getUserInfo();
         String status = userInfo != null ? userInfo.getStatus() : null;
@@ -400,7 +408,12 @@ public final class SplashActivity extends BaseActivity {
             Intrinsics.throwUninitializedPropertyAccessException("sessionManager");
             sessionManager4 = null;
         }
-        sessionManager4.setDeviceId(str2);
+        String safeDeviceId = str2;
+        if (safeDeviceId == null || safeDeviceId.trim().isEmpty()) {
+            GerenciaAppRepository repo = splashActivity2.gerenciaRepo;
+            safeDeviceId = repo != null ? repo.getCurrentMac() : "";
+        }
+        sessionManager4.setDeviceId(safeDeviceId != null ? safeDeviceId : "");
         ProfileManager profileManager = new ProfileManager(splashActivity2);
         for (Object obj2 : profileManager.getProfiles()) {
             UserProfile userProfile2 = (UserProfile) obj2;

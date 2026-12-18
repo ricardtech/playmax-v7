@@ -3,14 +3,18 @@ package com.studio.gpcpro.iptv.utils;
 import android.R;
 import android.app.Activity;
 import android.app.Dialog;
+import android.app.UiModeManager;
 import android.content.Context;
 import android.content.ContextWrapper;
 import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.content.res.Configuration;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
 import android.view.View;
@@ -21,7 +25,19 @@ import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.TextView;
 import android.widget.Toast;
+import androidx.core.content.FileProvider;
 import androidx.core.view.ViewCompat;
+import com.studio.gpcpro.BuildConfig;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.InputStream;
+import java.util.Locale;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
+import okhttp3.OkHttpClient;
+import okhttp3.Request;
+import okhttp3.Response;
+import okhttp3.ResponseBody;
 
 /* JADX INFO: loaded from: classes3.dex */
 public class UpdateDialog {
@@ -219,32 +235,56 @@ public class UpdateDialog {
                             System.exit(0);
                         }
                     });
+                    final AtomicBoolean isDownloading = new AtomicBoolean(false);
                     button2.setOnClickListener(new View.OnClickListener() { // from class: com.studio.gpcpro.iptv.utils.UpdateDialog.1.4
-                        /* JADX WARN: Code duplicated, block: B:9:0x0017  */
                         @Override // android.view.View.OnClickListener
                         public void onClick(View view2) {
-                            String strTrim;
-                            try {
-                                Dialog dialog2 = dialog;
-                                if (dialog2 != null) {
-                                    dialog2.dismiss();
-                                }
-                                String str5 = str3;
-                                if (str5 != null) {
-                                    strTrim = str5.trim();
-                                    if (strTrim.isEmpty()) {
-                                        strTrim = "https://painel.ricardtv.top/uploads/playmax.apk";
-                                    }
-                                } else {
-                                    strTrim = "https://painel.ricardtv.top/uploads/playmax.apk";
-                                }
-                                Intent intent = new Intent("android.intent.action.VIEW", Uri.parse(strTrim));
-                                intent.addFlags(268435456);
-                                activityFindActivity.startActivity(intent);
-                            } catch (Exception e) {
-                                e.printStackTrace();
-                                Toast.makeText(activityFindActivity, "Não foi possível abrir o navegador para baixar a atualização.", 1).show();
+                            String strTrim = str3 != null ? str3.trim() : "";
+                            if (strTrim.isEmpty()) {
+                                strTrim = BuildConfig.IS_TV
+                                        ? "https://loja.ricardtv.top/go/playmax_tv"
+                                        : "https://loja.ricardtv.top/go/playmax";
                             }
+                            if (!UpdateDialog.shouldDownloadInternally(activityFindActivity)) {
+                                try {
+                                    if (dialog != null) {
+                                        dialog.dismiss();
+                                    }
+                                    Intent intent = new Intent("android.intent.action.VIEW", Uri.parse(strTrim));
+                                    intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                                    activityFindActivity.startActivity(intent);
+                                } catch (Exception e) {
+                                    e.printStackTrace();
+                                    Toast.makeText(activityFindActivity, "Não foi possível abrir o navegador para baixar a atualização.", Toast.LENGTH_LONG).show();
+                                }
+                                return;
+                            }
+                            if (!isDownloading.compareAndSet(false, true)) {
+                                return;
+                            }
+                            linearLayout2.setVisibility(View.VISIBLE);
+                            progressBar.setIndeterminate(true);
+                            progressBar.setProgress(0);
+                            textView4.setText("Conectando ao servidor...");
+                            button2.setEnabled(false);
+                            button2.setAlpha(0.6f);
+                            button2.setText("BAIXANDO...");
+                            final String downloadUrl = strTrim;
+                            final Handler mainHandler = new Handler(Looper.getMainLooper());
+                            new Thread(new Runnable() {
+                                @Override
+                                public void run() {
+                                    UpdateDialog.downloadAndInstallApk(
+                                            activityFindActivity,
+                                            downloadUrl,
+                                            progressBar,
+                                            textView4,
+                                            button2,
+                                            isDownloading,
+                                            mainHandler
+                                    );
+                                }
+                            }, "PlayMax-ApkUpdater").start();
                         }
                     });
                     frameLayout.addView(linearLayout);
@@ -258,6 +298,150 @@ public class UpdateDialog {
                 }
             }
         });
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public static boolean shouldDownloadInternally(Context context) {
+        if (BuildConfig.IS_TV) {
+            return true;
+        }
+        if (context == null) {
+            return false;
+        }
+        try {
+            UiModeManager uiModeManager = (UiModeManager) context.getSystemService(Context.UI_MODE_SERVICE);
+            if (uiModeManager != null && uiModeManager.getCurrentModeType() == Configuration.UI_MODE_TYPE_TELEVISION) {
+                return true;
+            }
+            PackageManager pm = context.getPackageManager();
+            if (pm != null && pm.hasSystemFeature(PackageManager.FEATURE_LEANBACK)) {
+                return true;
+            }
+        } catch (Exception ignored) {
+        }
+        return false;
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public static void downloadAndInstallApk(
+            final Activity activity,
+            final String downloadUrl,
+            final ProgressBar progressBar,
+            final TextView statusText,
+            final Button updateButton,
+            final AtomicBoolean isDownloading,
+            final Handler mainHandler
+    ) {
+        try {
+            OkHttpClient client = new OkHttpClient.Builder()
+                    .followRedirects(true)
+                    .followSslRedirects(true)
+                    .connectTimeout(20, TimeUnit.SECONDS)
+                    .readTimeout(90, TimeUnit.SECONDS)
+                    .build();
+            Request request = new Request.Builder()
+                    .url(downloadUrl)
+                    .header("User-Agent", (BuildConfig.IS_TV ? "PlayMax-SmartTV/" : "PlayMax-Mobile/") + BuildConfig.VERSION_NAME + " (Android " + Build.VERSION.RELEASE + ")")
+                    .build();
+            try (Response response = client.newCall(request).execute()) {
+                if (!response.isSuccessful() || response.body() == null) {
+                    throw new IllegalStateException("HTTP " + response.code());
+                }
+                ResponseBody body = response.body();
+                String contentType = body.contentType() != null ? body.contentType().toString().toLowerCase(Locale.US) : "";
+                if (contentType.contains("text/html")) {
+                    throw new IllegalStateException("Resposta HTML inesperada em vez do arquivo APK");
+                }
+                File updatesDir = new File(activity.getCacheDir(), "updates");
+                if (!updatesDir.exists() && !updatesDir.mkdirs()) {
+                    throw new IllegalStateException("Não foi possível criar diretório temporário de atualização");
+                }
+                final File apkFile = new File(updatesDir, "playmax_update.apk");
+                if (apkFile.exists()) {
+                    //noinspection ResultOfMethodCallIgnored
+                    apkFile.delete();
+                }
+                long totalBytes = body.contentLength();
+                long downloadedBytes = 0L;
+                int lastPercent = -1;
+                byte[] buffer = new byte[16384];
+                try (InputStream in = body.byteStream(); FileOutputStream out = new FileOutputStream(apkFile)) {
+                    int read;
+                    while ((read = in.read(buffer)) != -1) {
+                        out.write(buffer, 0, read);
+                        downloadedBytes += read;
+                        if (totalBytes > 0L) {
+                            final int percent = (int) Math.min(100L, (downloadedBytes * 100L) / totalBytes);
+                            if (percent != lastPercent) {
+                                lastPercent = percent;
+                                final String mbText = String.format(Locale.US, "%.1f / %.1f MB", downloadedBytes / 1048576.0, totalBytes / 1048576.0);
+                                mainHandler.post(new Runnable() {
+                                    @Override
+                                    public void run() {
+                                        progressBar.setIndeterminate(false);
+                                        progressBar.setProgress(percent);
+                                        statusText.setText("Baixando atualização: " + percent + "% (" + mbText + ")");
+                                    }
+                                });
+                            }
+                        } else {
+                            final long currentBytes = downloadedBytes;
+                            if (currentBytes % 131072L < buffer.length) {
+                                final String mbText = String.format(Locale.US, "%.1f MB", currentBytes / 1048576.0);
+                                mainHandler.post(new Runnable() {
+                                    @Override
+                                    public void run() {
+                                        progressBar.setIndeterminate(true);
+                                        statusText.setText("Baixando atualização: " + mbText);
+                                    }
+                                });
+                            }
+                        }
+                    }
+                    out.flush();
+                }
+                mainHandler.post(new Runnable() {
+                    @Override
+                    public void run() {
+                        progressBar.setIndeterminate(false);
+                        progressBar.setProgress(100);
+                        statusText.setText("Download concluído. Abrindo instalador...");
+                        isDownloading.set(false);
+                        updateButton.setEnabled(true);
+                        updateButton.setAlpha(1.0f);
+                        updateButton.setText("INSTALAR AGORA");
+                        installApkFile(activity, apkFile);
+                    }
+                });
+            }
+        } catch (final Exception e) {
+            e.printStackTrace();
+            mainHandler.post(new Runnable() {
+                @Override
+                public void run() {
+                    isDownloading.set(false);
+                    progressBar.setIndeterminate(false);
+                    progressBar.setProgress(0);
+                    statusText.setText("Falha no download (" + e.getMessage() + "). Toque para tentar novamente.");
+                    updateButton.setEnabled(true);
+                    updateButton.setAlpha(1.0f);
+                    updateButton.setText("TENTAR NOVAMENTE");
+                }
+            });
+        }
+    }
+
+    private static void installApkFile(Activity activity, File apkFile) {
+        try {
+            Uri apkUri = FileProvider.getUriForFile(activity, activity.getPackageName() + ".fileprovider", apkFile);
+            Intent installIntent = new Intent(Intent.ACTION_VIEW);
+            installIntent.setDataAndType(apkUri, "application/vnd.android.package-archive");
+            installIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            activity.startActivity(installIntent);
+        } catch (Exception e) {
+            e.printStackTrace();
+            Toast.makeText(activity, "Erro ao abrir instalador: " + e.getMessage(), Toast.LENGTH_LONG).show();
+        }
     }
 
     /* JADX INFO: Access modifiers changed from: private */
