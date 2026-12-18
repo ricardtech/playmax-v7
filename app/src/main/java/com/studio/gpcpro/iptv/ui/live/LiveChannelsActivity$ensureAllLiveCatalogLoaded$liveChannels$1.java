@@ -51,7 +51,7 @@ final class LiveChannelsActivity$ensureAllLiveCatalogLoaded$liveChannels$1 exten
         if (i == 0) {
             ResultKt.throwOnFailure(obj);
             LiveChannelsActivity liveChannelsActivity = this.this$0;
-            CloudSyncManager.syncAllBlocking(liveChannelsActivity);
+            CloudSyncManager.syncAll(liveChannelsActivity);
             List list = liveChannelsActivity.allLiveCatalog;
             if (list != null && !list.isEmpty()) {
                 return list;

@@ -1,6 +1,6 @@
-# Blueprint Técnico & Documentação Completa — Play Max v7.2.8 (Mobile & Smart TV)
+# Blueprint Técnico & Documentação Completa — Play Max v7.2.9 (Mobile & Smart TV)
 
-> **Propósito deste documento:** Servir como **manual técnico autossuficiente (Blueprint de Engenharia)** para que qualquer engenheiro ou IA (ChatGPT, Claude, OpenRouter, Antigravity) consiga **recriar, manter, depurar ou migrar novos aplicativos Android Mobile e Smart TV** usando exatamente a mesma arquitetura, contratos, regras de negócio e proteções do **Play Max v7.2.8**.
+> **Propósito deste documento:** Servir como **manual técnico autossuficiente (Blueprint de Engenharia)** para que qualquer engenheiro ou IA (ChatGPT, Claude, OpenRouter, Antigravity) consiga **recriar, manter, depurar ou migrar novos aplicativos Android Mobile e Smart TV** usando exatamente a mesma arquitetura, contratos, regras de negócio e proteções do **Play Max v7.2.9**.
 
 ---
 
@@ -10,10 +10,10 @@ O `PlayMax_v7` consolida dois aplicativos nativos em um único repositório Grad
 - **Mobile**: `com.ricardtech.playmax` (`Play Max`)
 - **Smart TV / TV Box**: `com.ricardtech.playmaxtv` (`Play Max - SmartTV`)
 
-### Métricas Reais (`v7.2.8` / `Build 70208`)
-- **Total**: **63.225 linhas** de código em **1.150 arquivos-fonte**:
+### Métricas Reais (`v7.2.9` / `Build 70209`)
+- **Total**: **63.248 linhas** de código em **1.150 arquivos-fonte**:
   - `972` `.xml` (`25.308` linhas)
-  - `176` `.java` (`37.761` linhas)
+  - `176` `.java` (`37.784` linhas)
   - `1` `.kts` (`122` linhas)
   - `1` `.kt` (`34` linhas)
 - **Activities (`17`)**: `SplashActivity`, `LoginActivity`, `ProfileSelectorActivity`, `HomeActivity`, `LiveChannelsActivity`, `LivePlayerActivity`, `VodBrowserActivity`, `VodDetailsActivity`, `VodPlayerActivity`, `SeriesBrowserActivity`, `EpisodeActivity`, `SearchActivity`, `SettingsActivity`, `ExpiredActivity`, `GameLinkActivity`, `MultiDnsActivity`, `ChatbotActivity`.
@@ -370,6 +370,13 @@ Permite que o usuário comece um filme/série no Celular e continue do **segundo
   - [LivePlayerConfigHelper.java](file:///home/alaxricard/Documentos/APK/PlayMax_v7/app/src/main/java/com/studio/gpcpro/iptv/utils/LivePlayerConfigHelper.java): adicionados `getSharedStreamingClient(Context)` e `createStreamingDataSourceFactory(Context, int, int)` retornando `OkHttpDataSource.Factory` com `ConnectionPool(5, 5, TimeUnit.MINUTES)`, `retryOnConnectionFailure(true)`, `followRedirects(true)`, `followSslRedirects(true)` e `CustomOkHttpDns`; `buildLivePlayer(Context)` atualizado para usar `createStreamingDataSourceFactory` e `DefaultLoadControl` (`15000/40000/2000/6000` ms no modo normal; `5000/12000/1500/4000` ms e teto de `10 MB` preservado no modo `isLowRam`).
   - [VodPlayerActivity.java](file:///home/alaxricard/Documentos/APK/PlayMax_v7/app/src/main/java/com/studio/gpcpro/iptv/ui/vod/VodPlayerActivity.java#L943-L956): `setupPlayer()` migrado de `DefaultHttpDataSource.Factory` para `LivePlayerConfigHelper.createStreamingDataSourceFactory(vodPlayerActivity, 30000, 30000)`.
   - [app/build.gradle.kts](file:///home/alaxricard/Documentos/APK/PlayMax_v7/app/build.gradle.kts#L13-L14): `appVersionCode = 70208`, `appVersionName = "7.2.8"`.
+
+### 12.8. Abertura Instantânea de Canais & Filtro em Memória (`v7.2.9`)
+- **Causa raiz identificada**: `LiveChannelsActivity$ensureAllLiveCatalogLoaded$liveChannels$1` chamava `CloudSyncManager.syncAllBlocking(...)` antes de ler `getLiveStreams`, bloqueando a lista de canais (`0 Agrupados`) até concluir a chamada HTTP ao Painel Unificado; além disso, `doLoadChannelsByCategory(...)` disparava `"Carregando..."` e reconsultava o repositório a cada troca de categoria.
+- **Arquivos, classes e métodos alterados**:
+  - [LiveChannelsActivity$ensureAllLiveCatalogLoaded$liveChannels$1.java](file:///home/alaxricard/Documentos/APK/PlayMax_v7/app/src/main/java/com/studio/gpcpro/iptv/ui/live/LiveChannelsActivity$ensureAllLiveCatalogLoaded$liveChannels$1.java#L53-L54): substituído `CloudSyncManager.syncAllBlocking(liveChannelsActivity)` por `CloudSyncManager.syncAll(liveChannelsActivity)` (assíncrono em background).
+  - [LiveChannelsActivity.java](file:///home/alaxricard/Documentos/APK/PlayMax_v7/app/src/main/java/com/studio/gpcpro/iptv/ui/live/LiveChannelsActivity.java#L671-L725): `doLoadChannelsByCategory(Category)` agora filtra instantaneamente em memória a partir de `allLiveCatalog` quando disponível e delega a atualização da UI para `applyLoadedChannels(Category, List<LiveStream>)`, preservando `LiveGroupHelper.processChannels`, `CategoryCountHelper` e foco D-Pad.
+  - [app/build.gradle.kts](file:///home/alaxricard/Documentos/APK/PlayMax_v7/app/build.gradle.kts#L13-L14): `appVersionCode = 70209`, `appVersionName = "7.2.9"`.
 
 ---
 

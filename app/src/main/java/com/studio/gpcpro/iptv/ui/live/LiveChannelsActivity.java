@@ -671,8 +671,57 @@ public final class LiveChannelsActivity extends BaseActivity {
     /* JADX INFO: Access modifiers changed from: private */
     public final void doLoadChannelsByCategory(Category category) {
         Log.d("LiveChannels", "doLoadChannelsByCategory: " + category.getCategoryName() + " id=" + category.getCategoryId());
+        List<LiveStream> cachedCatalog = this.allLiveCatalog;
+        if (cachedCatalog != null && !cachedCatalog.isEmpty()) {
+            List<LiveStream> filtered;
+            String catId = category.getCategoryId();
+            if (catId == null) {
+                filtered = cachedCatalog;
+            } else {
+                filtered = new java.util.ArrayList<>();
+                for (LiveStream item : cachedCatalog) {
+                    if (catId.equals(item.getCategoryId())) {
+                        filtered.add(item);
+                    }
+                }
+            }
+            if (!filtered.isEmpty()) {
+                applyLoadedChannels(category, filtered);
+                return;
+            }
+        }
         Toast.makeText(this, getString(R.string.loading_category_prefix) + category.getCategoryName() + "...", 0).show();
         BuildersKt.launch(LifecycleOwnerKt.getLifecycleScope(this), kotlin.coroutines.EmptyCoroutineContext.INSTANCE, kotlinx.coroutines.CoroutineStart.DEFAULT, new AnonymousClass1(category, this, null));
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public final void applyLoadedChannels(Category category, List<LiveStream> list) {
+        Log.d("LiveChannels", "Canais carregados: " + list.size());
+        List<LiveStream> listProcessChannels = LiveGroupHelper.processChannels(this, list);
+        this.allChannels = listProcessChannels;
+        LiveChannelAdapter liveChannelAdapter = this.channelAdapter;
+        if (liveChannelAdapter == null) {
+            Intrinsics.throwUninitializedPropertyAccessException("channelAdapter");
+            liveChannelAdapter = null;
+        }
+        liveChannelAdapter.submitList(listProcessChannels);
+        CategoryCountHelper.updateLiveCountBadge(this, listProcessChannels);
+        CategoryCountHelper.onLiveCategoryLoaded(this, category, listProcessChannels);
+        focusLastOrFirstChannel(listProcessChannels);
+        ActivityLiveChannelsBinding activityLiveChannelsBinding2 = this.binding;
+        if (activityLiveChannelsBinding2 == null) {
+            Intrinsics.throwUninitializedPropertyAccessException("binding");
+            activityLiveChannelsBinding2 = null;
+        }
+        if (activityLiveChannelsBinding2 != null) {
+            Editable text = activityLiveChannelsBinding2.etSearch.getText();
+            if (text != null) {
+                text.clear();
+            }
+        }
+        if (listProcessChannels.isEmpty()) {
+            Toast.makeText(this, "Nenhum canal encontrado", 0).show();
+        }
     }
 
     /* JADX INFO: renamed from: com.studio.gpcpro.iptv.ui.live.LiveChannelsActivity$doLoadChannelsByCategory$1, reason: invalid class name */
@@ -734,33 +783,7 @@ public final class LiveChannelsActivity extends BaseActivity {
                     ResultKt.throwOnFailure(obj);
                     list = (List) obj;
                 }
-                Log.d("LiveChannels", "Canais carregados: " + list.size());
-                LiveChannelsActivity liveChannelsActivity = LiveChannelsActivity.this;
-                List<LiveStream> listProcessChannels = LiveGroupHelper.processChannels(liveChannelsActivity, list);
-                liveChannelsActivity.allChannels = listProcessChannels;
-                LiveChannelAdapter liveChannelAdapter = LiveChannelsActivity.this.channelAdapter;
-                if (liveChannelAdapter == null) {
-                    Intrinsics.throwUninitializedPropertyAccessException("channelAdapter");
-                    liveChannelAdapter = null;
-                }
-                liveChannelAdapter.submitList(listProcessChannels);
-                LiveChannelsActivity liveChannelsActivity2 = LiveChannelsActivity.this;
-                CategoryCountHelper.updateLiveCountBadge(liveChannelsActivity2, listProcessChannels);
-                CategoryCountHelper.onLiveCategoryLoaded(liveChannelsActivity2, this.$category, listProcessChannels);
-                LiveChannelsActivity.this.focusLastOrFirstChannel(listProcessChannels);
-                ActivityLiveChannelsBinding activityLiveChannelsBinding2 = LiveChannelsActivity.this.binding;
-                if (activityLiveChannelsBinding2 == null) {
-                    Intrinsics.throwUninitializedPropertyAccessException("binding");
-                } else {
-                    activityLiveChannelsBinding = activityLiveChannelsBinding2;
-                }
-                Editable text = activityLiveChannelsBinding.etSearch.getText();
-                if (text != null) {
-                    text.clear();
-                }
-                if (listProcessChannels.isEmpty()) {
-                    Toast.makeText(LiveChannelsActivity.this, "Nenhum canal encontrado", 0).show();
-                }
+                LiveChannelsActivity.this.applyLoadedChannels(this.$category, list);
             } catch (Exception e) {
                 Log.e("LiveChannels", "Erro ao carregar canais", e);
                 Toast.makeText(LiveChannelsActivity.this, "Erro: " + e.getMessage(), 0).show();

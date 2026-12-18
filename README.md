@@ -1,4 +1,4 @@
-# Play Max v7.2.8
+# Play Max v7.2.9
 
 Aplicativo IPTV nativo para **Android Mobile** e **Smart TV (Android TV / Google TV / TV Box)**, migrado integralmente da base real **v6.2.4** para código-fonte puro **Java + Kotlin + XML/ViewBinding** (**0 arquivos `.smali`**), unificado em um único repositório com **2 Product Flavors** (`mobile` e `tv`).
 
@@ -6,7 +6,7 @@ Aplicativo IPTV nativo para **Android Mobile** e **Smart TV (Android TV / Google
 
 ## Arquitetura & Stack Tecnológica
 
-- **Versão**: `7.2.8` (`versionCode = 70208`)
+- **Versão**: `7.2.9` (`versionCode = 70209`)
 - **Namespace / Pacote Base**: `com.studio.gpcpro`
 - **Build System**: Gradle `8.14.1` + Android Gradle Plugin (AGP) `8.8.2` + Kotlin `2.0.0`
 - **SDK / JDK**: `compileSdk = 35` · `targetSdk = 34` · `minSdk = 21` · `jvmTarget = 17` (compilado com OpenJDK 21 Headless na `srv01br`)
@@ -23,14 +23,14 @@ Aplicativo IPTV nativo para **Android Mobile** e **Smart TV (Android TV / Google
 
 | Flavor | Application ID | Nome Instalado (`app_name`) | APK Gerado | Destino |
 | :--- | :--- | :--- | :--- | :--- |
-| `mobile` | `com.ricardtech.playmax` | **Play Max** | `Mobile_v7.2.8.apk` (15 MB) | Smartphones & Tablets Android |
-| `tv` | `com.ricardtech.playmaxtv` | **Play Max - SmartTV** | `SmartTV_v7.2.8.apk` (15 MB) | Android TV / Google TV / TV Box |
+| `mobile` | `com.ricardtech.playmax` | **Play Max** | `Mobile_v7.2.9.apk` (15 MB) | Smartphones & Tablets Android |
+| `tv` | `com.ricardtech.playmaxtv` | **Play Max - SmartTV** | `SmartTV_v7.2.9.apk` (15 MB) | Android TV / Google TV / TV Box |
 
 ---
 
 ## Métricas do Repositório
 
-- **Total**: **63.225 linhas** de código em **1.150 arquivos-fonte** (`972` `.xml` · `176` `.java` · `1` `.kts` · `1` `.kt`)
+- **Total**: **63.248 linhas** de código em **1.150 arquivos-fonte** (`972` `.xml` · `176` `.java` · `1` `.kts` · `1` `.kt`)
 - **Arquivos `.smali`**: `0`
 - **Activities registradas no `AndroidManifest.xml`**: `17` (`SplashActivity`, `LoginActivity`, `ProfileSelectorActivity`, `HomeActivity`, `LiveChannelsActivity`, `LivePlayerActivity`, `VodBrowserActivity`, `VodDetailsActivity`, `VodPlayerActivity`, `SeriesBrowserActivity`, `EpisodeActivity`, `SearchActivity`, `SettingsActivity`, `ExpiredActivity`, `GameLinkActivity`, `MultiDnsActivity`, `ChatbotActivity`)
 

@@ -2,6 +2,21 @@
 
 Todas as mudanças notáveis neste projeto serão documentadas neste arquivo, seguindo o padrão [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.0/).
 
+## [7.2.9] - 18/12/2026
+
+### Melhorado
+- **Abertura Instantânea de Canais & Troca de Categorias em Memória (`LiveChannelsActivity`, `LiveChannelsActivity$ensureAllLiveCatalogLoaded$liveChannels$1`)**:
+  - **Causa Raiz:** `LiveChannelsActivity$ensureAllLiveCatalogLoaded$liveChannels$1` chamava `CloudSyncManager.syncAllBlocking(...)` na frente do carregamento do catálogo, deixando a tela de Canais em `0 Agrupados` até concluir a chamada HTTP ao Painel Unificado; além disso, `doLoadChannelsByCategory(...)` exibia `"Carregando..."` e consultava o repositório novamente a cada troca de categoria mesmo com `allLiveCatalog` já carregado.
+  - **Correção:** Alterado para `CloudSyncManager.syncAll(...)` (assíncrono em segundo plano, preservando favoritos e histórico sem bloquear a UI) e adicionado filtro instantâneo em memória a partir de `allLiveCatalog` + helper `applyLoadedChannels(Category, List<LiveStream>)`, mantendo agrupamentos (`LiveGroupHelper`), contagens (`CategoryCountHelper`) e foco D-Pad funcionando imediatamente.
+
+### Alterado
+- Versão incrementada para `7.2.9` (`versionCode = 70209`) exclusivamente em `app/build.gradle.kts`.
+
+### 📊 Métricas de Código
+- **Total**: **63.248 linhas** de código em **1.150 arquivos-fonte** (`972` `.xml` · `25.308` linhas · `176` `.java` · `37.784` linhas · `1` `.kts` · `122` linhas · `1` `.kt` · `34` linhas).
+
+---
+
 ## [7.2.8] - 17/12/2026
 
 ### Melhorado
