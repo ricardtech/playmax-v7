@@ -1,6 +1,6 @@
-# Blueprint Técnico & Documentação Completa — Play Max v7.2.9 (Mobile & Smart TV)
+# Blueprint Técnico & Documentação Completa — Play Max v7.3.0 (Mobile & Smart TV)
 
-> **Propósito deste documento:** Servir como **manual técnico autossuficiente (Blueprint de Engenharia)** para que qualquer engenheiro ou IA (ChatGPT, Claude, OpenRouter, Antigravity) consiga **recriar, manter, depurar ou migrar novos aplicativos Android Mobile e Smart TV** usando exatamente a mesma arquitetura, contratos, regras de negócio e proteções do **Play Max v7.2.9**.
+> **Propósito deste documento:** Servir como **manual técnico autossuficiente (Blueprint de Engenharia)** para que qualquer engenheiro ou IA (ChatGPT, Claude, OpenRouter, Antigravity) consiga **recriar, manter, depurar ou migrar novos aplicativos Android Mobile e Smart TV** usando exatamente a mesma arquitetura, contratos, regras de negócio e proteções do **Play Max v7.3.0**.
 
 ---
 
@@ -10,10 +10,10 @@ O `PlayMax_v7` consolida dois aplicativos nativos em um único repositório Grad
 - **Mobile**: `com.ricardtech.playmax` (`Play Max`)
 - **Smart TV / TV Box**: `com.ricardtech.playmaxtv` (`Play Max - SmartTV`)
 
-### Métricas Reais (`v7.2.9` / `Build 70209`)
-- **Total**: **63.248 linhas** de código em **1.150 arquivos-fonte**:
+### Métricas Reais (`v7.3.0` / `Build 70300`)
+- **Total**: **63.375 linhas** de código em **1.150 arquivos-fonte**:
   - `972` `.xml` (`25.308` linhas)
-  - `176` `.java` (`37.784` linhas)
+  - `176` `.java` (`37.911` linhas)
   - `1` `.kts` (`122` linhas)
   - `1` `.kt` (`34` linhas)
 - **Activities (`17`)**: `SplashActivity`, `LoginActivity`, `ProfileSelectorActivity`, `HomeActivity`, `LiveChannelsActivity`, `LivePlayerActivity`, `VodBrowserActivity`, `VodDetailsActivity`, `VodPlayerActivity`, `SeriesBrowserActivity`, `EpisodeActivity`, `SearchActivity`, `SettingsActivity`, `ExpiredActivity`, `GameLinkActivity`, `MultiDnsActivity`, `ChatbotActivity`.

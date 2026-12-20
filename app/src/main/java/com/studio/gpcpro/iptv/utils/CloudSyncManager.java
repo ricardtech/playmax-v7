@@ -219,14 +219,18 @@ public final class CloudSyncManager {
                     JSONArray jSONArrayOptJSONArray = new JSONObject(sb.toString()).optJSONArray("data");
                     if (jSONArrayOptJSONArray != null) {
                         SharedPreferences progressPrefs = this.captured_context.getSharedPreferences("vod_progress", 0);
+                        SharedPreferences deletedPrefs = this.captured_context.getSharedPreferences("vod_progress_deleted", 0);
+                        Map<String, ?> deletedMap = deletedPrefs.getAll();
                         Map<String, ?> localProgressMap = progressPrefs.getAll();
                         SharedPreferences.Editor editorEdit = progressPrefs.edit();
                         ArrayList<String> arrayList = new ArrayList<>();
                         HashSet<String> remoteKeys = new HashSet<>();
+                        final HashSet<String> remoteIdsToDelete = new HashSet<>();
                         for (int i = 0; i < jSONArrayOptJSONArray.length(); i++) {
                             JSONObject jSONObjectOptJSONObject = jSONArrayOptJSONArray.optJSONObject(i);
                             if (jSONObjectOptJSONObject != null) {
-                                int iOptInt = jSONObjectOptJSONObject.optInt("stream_id");
+                                int rawStreamId = jSONObjectOptJSONObject.optInt("stream_id");
+                                int iOptInt = rawStreamId;
                                 int iOptInt2 = jSONObjectOptJSONObject.optInt(EpisodeActivity.EXTRA_SERIES_ID);
                                 if (iOptInt == 0) {
                                     iOptInt = iOptInt2;
@@ -239,6 +243,18 @@ public final class CloudSyncManager {
                                             arrayList.add(strValueOf);
                                         }
                                     } else {
+                                        boolean isDeletedLocally = deletedMap.containsKey(String.valueOf(iOptInt))
+                                            || (iOptInt2 > 0 && deletedMap.containsKey(String.valueOf(iOptInt2)))
+                                            || (rawStreamId > 0 && deletedMap.containsKey(String.valueOf(rawStreamId)));
+                                        if (isDeletedLocally) {
+                                            if (rawStreamId > 0) {
+                                                remoteIdsToDelete.add(String.valueOf(rawStreamId));
+                                            }
+                                            if (iOptInt2 > 0) {
+                                                remoteIdsToDelete.add(String.valueOf(iOptInt2));
+                                            }
+                                            continue;
+                                        }
                                         long jOptLong = jSONObjectOptJSONObject.optLong("current_time", 1000L);
                                         boolean z = iOptInt2 > 0;
                                         if (!z && strOptString != null && strOptString.toLowerCase().contains("seri")) {
@@ -255,6 +271,7 @@ public final class CloudSyncManager {
                                             int iOptInt4 = jSONObjectOptJSONObject.optInt("episode_num", 1);
                                             String str = iOptInt + "_s" + iOptInt3 + "_e" + iOptInt4;
                                             remoteKeys.add(str);
+                                            remoteKeys.add(iOptInt + "_s1_e1");
                                             editorEdit.putLong(str, jOptLong);
                                             saveDur(editorEdit, str, jSONObjectOptJSONObject);
                                             editorEdit.putLong(iOptInt + "_s1_e1", jOptLong);
@@ -276,10 +293,31 @@ public final class CloudSyncManager {
                         // Sobe em background para não bloquear a abertura imediata do Histórico na UI
                         final Map<String, ?> pendingMap = localProgressMap;
                         final HashSet<String> existingRemoteKeys = new HashSet<>(remoteKeys);
+                        final HashSet<String> deletedLocalIds = new HashSet<>(deletedMap.keySet());
                         final String targetUsername = this.captured_username;
                         new Thread(new Runnable() {
                             @Override
                             public void run() {
+                                for (String delSid : remoteIdsToDelete) {
+                                    HttpURLConnection delConn = null;
+                                    try {
+                                        delConn = (HttpURLConnection) new URL(
+                                            "https://painel.ricardtv.top/api/v2/progress?profile_id="
+                                                + URLEncoder.encode(targetUsername, Key.STRING_CHARSET_NAME)
+                                                + "&stream_id="
+                                                + URLEncoder.encode(delSid, Key.STRING_CHARSET_NAME)
+                                        ).openConnection();
+                                        delConn.setRequestMethod("DELETE");
+                                        delConn.setConnectTimeout(4000);
+                                        delConn.setReadTimeout(4000);
+                                        delConn.getResponseCode();
+                                    } catch (Exception ignored) {
+                                    } finally {
+                                        if (delConn != null) {
+                                            delConn.disconnect();
+                                        }
+                                    }
+                                }
                                 HashSet<Integer> remoteSeriesIds = new HashSet<>();
                                 for (String rk : existingRemoteKeys) {
                                     if (rk != null && rk.contains("_s")) {
@@ -293,6 +331,17 @@ public final class CloudSyncManager {
                                     String key = entry.getKey();
                                     Object val = entry.getValue();
                                     if (key == null || key.endsWith("_duration") || existingRemoteKeys.contains(key)) {
+                                        continue;
+                                    }
+                                    String baseId = key;
+                                    if (baseId.startsWith("series_")) {
+                                        baseId = baseId.substring(7);
+                                    }
+                                    int underIdx = baseId.indexOf('_');
+                                    if (underIdx > 0) {
+                                        baseId = baseId.substring(0, underIdx);
+                                    }
+                                    if (deletedLocalIds.contains(baseId)) {
                                         continue;
                                     }
                                     long pos = (val instanceof Number) ? ((Number) val).longValue() : 0L;
@@ -494,6 +543,11 @@ public final class CloudSyncManager {
             return;
         }
         try {
+            // Se o usuário voltou a assistir o item, remove da lista de excluídos do histórico
+            String clearId = (str2 != null && !str2.isEmpty()) ? str2 : str;
+            if (clearId != null && !clearId.trim().isEmpty()) {
+                context.getSharedPreferences("vod_progress_deleted", 0).edit().remove(clearId.trim()).apply();
+            }
             String username = new SessionManager(context).getUsername();
             if (username == null || username.trim().length() <= 0) {
                 return;

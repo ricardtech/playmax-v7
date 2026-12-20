@@ -10,8 +10,8 @@ android {
     defaultConfig {
         minSdk = 21
         targetSdk = 34
-        val appVersionCode = 70209
-        val appVersionName = "7.2.9"
+        val appVersionCode = 70300
+        val appVersionName = "7.3.0"
         versionCode = appVersionCode
         versionName = appVersionName
         resValue("string", "app_version", "v$appVersionName")

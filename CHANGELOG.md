@@ -2,6 +2,26 @@
 
 Todas as mudanças notáveis neste projeto serão documentadas neste arquivo, seguindo o padrão [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.0/).
 
+## [7.3.0] - 19/12/2026
+
+### Corrigido
+- **Remover do Histórico voltando após sincronização (`DetailActionHelper`, `CloudSyncManager`)**:
+  - **Causa Raiz:**
+    1. `DetailActionHelper.removeProgress` obtinha o usuário via `AptabaseClient.getCurrentUsername()` (que pode retornar vazio) em vez de `new SessionManager(context).getUsername()` usado pelo `CloudSyncManager`, fazendo o `DELETE /api/v2/progress` nem sempre ser enviado.
+    2. O método usava `editor.apply()` assíncrono, não disparava o broadcast `com.studio.gpcpro.PROGRESS_UPDATED` e não registrava o ID removido localmente (`vod_progress_deleted`), permitindo que o `GET /api/v2/progress` em paralelo (race condition ao voltar para a tela) ou episódios salvos sob `episode_id` recolocassem o item no histórico.
+    3. Em `CloudSyncManager.syncProgress`, a chave sintética `<seriesId>_s1_e1` não era adicionada a `remoteKeys`, fazendo a thread de merge bidirecional da `v7.2.8` re-subir itens para a nuvem.
+  - **Correção (100% no APK, mantendo a API `/api/v2/progress` do Painel intacta):**
+    - `DetailActionHelper.removeProgress` agora utiliza `SessionManager(context).getUsername()` (com fallback para `AptabaseClient`), aplica `commit()`, grava o ID em `vod_progress_deleted`, envia `PROGRESS_UPDATED` imediatamente e exclui tanto `stream_id=<i>` quanto quaisquer entradas extras cujo `series_id == i`.
+    - `CloudSyncManager.syncProgress` ignora itens presentes em `vod_progress_deleted` (disparando `DELETE` de limpeza remota), inclui `<seriesId>_s1_e1` em `remoteKeys` e limpa o ID de `vod_progress_deleted` automaticamente em `saveProgressCloud` caso o usuário volte a assistir o conteúdo.
+
+### Alterado
+- Versão incrementada para `7.3.0` (`versionCode = 70300`) exclusivamente em `app/build.gradle.kts` (seguindo regra semântica sem `.10`).
+
+### 📊 Métricas de Código
+- **Total**: **63.375 linhas** de código em **1.150 arquivos-fonte** (`972` `.xml` · `25.308` linhas · `176` `.java` · `37.911` linhas · `1` `.kts` · `122` linhas · `1` `.kt` · `34` linhas).
+
+---
+
 ## [7.2.9] - 18/12/2026
 
 ### Melhorado
