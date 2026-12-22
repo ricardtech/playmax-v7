@@ -1,5 +1,13 @@
 # Play Max v7.3.0
 
+<!-- ricardtech-metrics:start -->
+<p align="center">
+  <a href="https://github.com/alaxricardsilva/ricardtech-metrics">
+    <img src="https://raw.githubusercontent.com/alaxricardsilva/ricardtech-metrics/main/charts/playmax-v7.svg" alt="Métricas do Repositório" />
+  </a>
+</p>
+<!-- ricardtech-metrics:end -->
+
 Aplicativo IPTV nativo para **Android Mobile** e **Smart TV (Android TV / Google TV / TV Box)**, migrado integralmente da base real **v6.2.4** para código-fonte puro **Java + Kotlin + XML/ViewBinding** (**0 arquivos `.smali`**), unificado em um único repositório com **2 Product Flavors** (`mobile` e `tv`).
 
 ---
