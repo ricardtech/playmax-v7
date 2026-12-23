@@ -4,6 +4,7 @@ import androidx.constraintlayout.widget.ConstraintLayout;
 import com.google.common.net.HttpHeaders;
 import com.studio.gpcpro.iptv.utils.DnsFallbackManager;
 import com.studio.gpcpro.iptv.utils.LivePlayerConfigHelper;
+import com.studio.gpcpro.telemetry.AptabaseClient;
 import java.io.IOException;
 import kotlin.Metadata;
 import kotlin.jvm.internal.Intrinsics;
@@ -53,10 +54,18 @@ public final class ApiClient$gerenciaOkHttpClient$2$invoke$$inlined$addIntercept
             responseProceed = chain.proceed(requestBuild);
             iCode = responseProceed.code();
         }
+        String url = requestBuild.url().toString();
+        if (iCode == 403 && (url.contains("player_api.php") || url.contains("get.php"))) {
+            try {
+                String peek = responseProceed.peekBody(1024L).string();
+                AptabaseClient.trackCdnProxyBlock(url, peek);
+            } catch (Throwable ignored) {
+            }
+            return responseProceed;
+        }
         if (iCode != 409 && iCode != 404) {
             return responseProceed;
         }
-        String url = requestBuild.url().toString();
         if (!url.contains("player_api.php") && !url.contains("get.php")) {
             return responseProceed;
         }

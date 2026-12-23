@@ -2,6 +2,22 @@
 
 Todas as mudanças notáveis neste projeto serão documentadas neste arquivo, seguindo o padrão [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.0/).
 
+## [7.3.1] - 23/12/2026
+
+### Corrigido
+- **Nome Comercial Motorola (`AptabaseClient.getDeviceName`)**:
+  - Removidos parênteses/hífens na normalização de `Build.MODEL` e corrigida a formatação do fallback (`"Motorola Moto G" + ...`), garantindo que aparelhos como `moto g(60)` sejam exibidos corretamente como **`Motorola Moto G60`**.
+- **Rastreamento de Bloqueio CRM / CDN Proxy no Aptabase (`AptabaseClient.trackCdnProxyBlock`, `ApiClient$gerenciaOkHttpClient...`)**:
+  - Quando chamadas Xtream (`player_api.php` / `get.php`) recebem HTTP `403` do CDN Proxy / Omni Gestor (assinatura expirada, teste expirado, cliente bloqueado/inativo ou não encontrado), o evento `"Acesso Bloqueado pelo CDN Proxy"` passa a ser registrado diretamente na sessão real do usuário/aparelho no Aptabase do Play Max (com cooldown de 60s).
+
+### Alterado
+- Versão incrementada para `7.3.1` (`versionCode = 70301`) em `app/build.gradle.kts`.
+
+### 📊 Métricas de Código
+- **Total**: **63.425 linhas** de código em **1.150 arquivos-fonte** (`972` `.xml` · `176` `.java` · `1` `.kts` · `1` `.kt`).
+
+---
+
 ## [7.3.0] - 19/12/2026
 
 ### Corrigido

@@ -218,9 +218,10 @@ public class AptabaseClient {
             if (moto != null) {
                 return moto;
             }
-            String normalized = upper.replace("MOTO", "").replace("MOTOROLA", "").replace("-", "").replace(" ", "").replace("5G", "").trim();
+            String normalized = upper.replace("MOTO", "").replace("MOTOROLA", "")
+                    .replace("(", "").replace(")", "").replace("-", "").replace(" ", "").replace("5G", "").trim();
             if (normalized.matches("G[0-9]{1,3}")) {
-                return "Motorola Moto " + normalized.substring(1) + (upper.contains("5G") ? " 5G" : "");
+                return "Motorola Moto G" + normalized.substring(1) + (upper.contains("5G") ? " 5G" : "");
             }
             if (normalized.matches("E[0-9]{1,3}")) {
                 return "Motorola Moto E" + normalized.substring(1) + (upper.contains("5G") ? " 5G" : "");
@@ -585,6 +586,46 @@ public class AptabaseClient {
             return instance.currentMac;
         }
         return "";
+    }
+
+    private static volatile long lastCdnBlockTrackMs = 0L;
+
+    public static void trackCdnProxyBlock(String requestUrl, String responseBody) {
+        long now = System.currentTimeMillis();
+        if (now - lastCdnBlockTrackMs < 60000L) {
+            return;
+        }
+        lastCdnBlockTrackMs = now;
+        String lower = responseBody != null ? responseBody.toLowerCase(Locale.ROOT) : "";
+        String motivo;
+        if (lower.contains("teste") || lower.contains("trial")) {
+            motivo = "Teste Expirado / Bloqueado no Omni Gestor";
+        } else if (lower.contains("expirad") || lower.contains("expired") || lower.contains("vencid")) {
+            motivo = "Assinatura Expirada no Omni Gestor";
+        } else if (lower.contains("não encontrado") || lower.contains("nao encontrado") || lower.contains("not found")) {
+            motivo = "Usuário Não Encontrado no Omni Gestor";
+        } else if (lower.contains("bloquea") || lower.contains("inativ") || lower.contains("disabled")) {
+            motivo = "Cliente Bloqueado/Inativo no Omni Gestor";
+        } else {
+            motivo = "Bloqueado pelo CDN Proxy (403)";
+        }
+        java.util.HashMap<String, Object> props = new java.util.HashMap<>();
+        props.put("Motivo", motivo);
+        props.put("Status HTTP", 403);
+        if (requestUrl != null) {
+            try {
+                android.net.Uri uri = android.net.Uri.parse(requestUrl);
+                if (uri.getHost() != null) {
+                    props.put("Servidor DNS", uri.getHost());
+                }
+                String user = uri.getQueryParameter("username");
+                if (user != null && !user.trim().isEmpty()) {
+                    props.put("Usuário", user.trim());
+                }
+            } catch (Throwable ignored) {
+            }
+        }
+        track("Acesso Bloqueado pelo CDN Proxy", props);
     }
 
     public static void track(String str) {

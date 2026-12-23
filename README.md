@@ -1,4 +1,4 @@
-# Play Max v7.3.0
+# Play Max v7.3.1
 
 <!-- ricardtech-metrics:start -->
 <p align="center">
@@ -14,7 +14,7 @@ Aplicativo IPTV nativo para **Android Mobile** e **Smart TV (Android TV / Google
 
 ## Arquitetura & Stack Tecnológica
 
-- **Versão**: `7.3.0` (`versionCode = 70300`)
+- **Versão**: `7.3.1` (`versionCode = 70301`)
 - **Namespace / Pacote Base**: `com.studio.gpcpro`
 - **Build System**: Gradle `8.14.1` + Android Gradle Plugin (AGP) `8.8.2` + Kotlin `2.0.0`
 - **SDK / JDK**: `compileSdk = 35` · `targetSdk = 34` · `minSdk = 21` · `jvmTarget = 17` (compilado com OpenJDK 21 Headless na `srv01br`)
@@ -31,8 +31,8 @@ Aplicativo IPTV nativo para **Android Mobile** e **Smart TV (Android TV / Google
 
 | Flavor | Application ID | Nome Instalado (`app_name`) | APK Gerado | Destino |
 | :--- | :--- | :--- | :--- | :--- |
-| `mobile` | `com.ricardtech.playmax` | **Play Max** | `Mobile_v7.3.0.apk` (15 MB) | Smartphones & Tablets Android |
-| `tv` | `com.ricardtech.playmaxtv` | **Play Max - SmartTV** | `SmartTV_v7.3.0.apk` (15 MB) | Android TV / Google TV / TV Box |
+| `mobile` | `com.ricardtech.playmax` | **Play Max** | `Mobile_v7.3.1.apk` (15 MB) | Smartphones & Tablets Android |
+| `tv` | `com.ricardtech.playmaxtv` | **Play Max - SmartTV** | `SmartTV_v7.3.1.apk` (15 MB) | Android TV / Google TV / TV Box |
 
 ---
 
